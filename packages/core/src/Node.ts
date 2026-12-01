@@ -11,6 +11,13 @@ import { DotObject } from './DotObject.js';
 /**
  * DOT object class representing a node.
  * @group Models
+ * @example
+ * ```ts
+ * import { Node } from '@ts-graphviz/core';
+ *
+ * const node = new Node('a', { shape: 'box', label: 'Start' });
+ * const withPort = node.port({ port: 'p1', compass: 'n' });
+ * ```
  */
 export class Node extends DotObject implements NodeModel {
   public get $$type(): 'Node' {
