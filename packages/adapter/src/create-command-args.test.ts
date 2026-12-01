@@ -97,6 +97,48 @@ describe('escapeValue', () => {
     expect(escapeValue(false)).toEqual('=false');
     expect(escapeValue(10)).toEqual('=10');
   });
+
+  it('handles special characters and whitespace variants', () => {
+    expect(escapeValue('hello\tworld')).toEqual('="hello\tworld"');
+    expect(escapeValue('line1\nline2')).toEqual('="line1\nline2"');
+    expect(escapeValue('a+b=c&d')).toEqual('=a+b=c&d');
+    expect(escapeValue('quoted"value')).toEqual('=quoted"value');
+    expect(escapeValue('  leading-and-trailing  ')).toEqual(
+      '="  leading-and-trailing  "',
+    );
+  });
+
+  it('handles boundary values and empty strings', () => {
+    expect(escapeValue('')).toEqual('=');
+    expect(escapeValue(0)).toEqual('=0');
+    expect(escapeValue(-1)).toEqual('=-1');
+    expect(escapeValue(1.5)).toEqual('=1.5');
+    expect(escapeValue(null as unknown as string)).toEqual('=null');
+    expect(escapeValue(undefined as unknown as string)).toEqual('=undefined');
+  });
+
+  it('handles very long attribute values', () => {
+    const longNoSpace = 'a'.repeat(10_000);
+    expect(escapeValue(longNoSpace)).toEqual(`=${longNoSpace}`);
+
+    const longWithSpace = `${'a'.repeat(5_000)} ${'b'.repeat(5_000)}`;
+    expect(escapeValue(longWithSpace)).toEqual(`="${longWithSpace}"`);
+  });
+
+  it('supports manual generator iteration on createCommandArgs', () => {
+    const gen = createCommandArgs({
+      attributes: {
+        graph: { label: 'my graph' },
+        node: { shape: 'box' },
+      },
+    });
+    const yielded: string[] = [];
+    for (let step = gen.next(); !step.done; step = gen.next()) {
+      yielded.push(step.value);
+    }
+    expect(yielded).toContain('-Glabel="my graph"');
+    expect(yielded).toContain('-Nshape=box');
+  });
 });
 
 describe('createCommandArgs type', () => {
