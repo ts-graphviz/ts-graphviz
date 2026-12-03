@@ -113,8 +113,10 @@ const hide = untracked();
  * pnpm's global virtual store (`enableGlobalVirtualStore`), when it lies
  * outside node_modules: node_modules then holds only relative symlinks into
  * it. The repository and the store are mounted at their own paths, so that
- * those symlinks resolve in the container as they do here (and the store
- * after the mounts that hide untracked entries, in case it is in one).
+ * those symlinks resolve in the container as they do here. A store under an
+ * entry that is hidden (below) cannot be mounted: the entry is an empty
+ * read-only mount, which has no room for the store's mount point and must
+ * read empty. The script stops then and asks for the store to be moved.
  */
 function virtualStore(): string | undefined {
   const file = join(root, 'node_modules', '.modules.yaml');
@@ -137,6 +139,23 @@ function virtualStore(): string | undefined {
   return outside ? store : undefined;
 }
 const store = virtualStore();
+const covering =
+  store === undefined
+    ? undefined
+    : hide.find((entry) => {
+        const inside = relative(join(root, entry.name), store);
+        return !(
+          inside === '..' ||
+          inside.startsWith(`..${sep}`) ||
+          isAbsolute(inside)
+        );
+      });
+if (covering !== undefined) {
+  fail(
+    `pnpm's virtual store (${store}) is under ${covering.name}, which the sandbox hides; ` +
+      'set storeDir to a directory outside the repository and run `pnpm install` again',
+  );
+}
 
 /**
  * Mounts that hide those entries: an empty tmpfs over a directory,
