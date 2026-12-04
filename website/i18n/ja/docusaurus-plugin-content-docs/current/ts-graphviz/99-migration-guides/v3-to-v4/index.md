@@ -388,7 +388,7 @@ digraph((g) => {
 | `size` | `getAttributeNames().length` |
 
 - 3.x の名前と `node.attributes` / `edge.attributes` は、非推奨のまま使えますが、v5 で削除されます。ノードやエッジの `attributes` は、そのノードやエッジ自身を変更します。どちらも同じ属性を指します。
-- 属性の書き込み方をオーバーライドするクラスは、`setAttribute` をオーバーライドします。すべての書き込み（`setAttributes`、コンストラクター、DSL、コンバーター、非推奨の `set` と `apply`）はそこを通り、すべての読み取りは `getAttribute` を通ります。3.x で `set`、`apply`、`get` をオーバーライドしていたクラスは、`setAttribute` か `getAttribute` に移してください。コンストラクターに渡された属性は、オブジェクト自身のフィールド（ノードの `id`、エッジの検査済みの `targets`）が設定された後に設定されます。
+- 属性の書き込み方をオーバーライドするクラスは、`setAttribute` をオーバーライドします。すべての書き込み（`setAttributes`、コンストラクター、DSL、コンバーター、非推奨の `set` と `apply`）はそこを通り、すべての読み取りは `getAttribute` を通ります。3.x で `set`、`apply`、`get` をオーバーライドしていたクラスは、`setAttribute` か `getAttribute` に移してください。グラフとサブグラフにはもう一つ入口があります。DSL で書かれたグラフ属性の代入（`g.rankdir = 'LR'`）と `fromDot` が読んだ代入は、`setAttribute` ではなく `addAttributeAssignment` で追加されます（表を持つレガシーのクラスでは `setAttribute` を通ります）。すべての書き込みを見る必要があるグラフのクラスは、両方をオーバーライドしてください。コンストラクターに渡された属性は、オブジェクト自身のフィールド（ノードの `id`、エッジの検査済みの `targets`）が設定された後に設定されます。
 - 自分で実装するモデル（コアのクラスからではないもの）は、新しいメソッドを持ちます。読み取り専用の型（`ReadonlyNodeModel` など）は、`getAttribute`、`hasAttribute`、`getAttributeNames` を通して読みます。
 - `AttributesGroup`（と `AttributesGroupModel` 型）は非推奨です。これを作るものはもうありません。
 - DOT DSL では、属性はプロパティのままです（`a.label = 'A'`）。メソッドはモデルにあります（`modelOf(a).setAttribute(...)`）。

@@ -388,7 +388,7 @@ digraph((g) => {
 | `size` | `getAttributeNames().length` |
 
 - 3.x 的名称以及 `node.attributes` / `edge.attributes` 仍然可用，但已弃用，将在 v5 中移除。节点或边的 `attributes` 修改的是节点或边本身：两者指的是相同的属性。
-- 重写属性写入方式的类应重写 `setAttribute`：每次写入都经过它（`setAttributes`、构造函数、DSL、转换器，以及已弃用的 `set` 和 `apply`），每次读取都经过 `getAttribute`。在 3.x 中重写了 `set`、`apply` 或 `get` 的类，请改为重写 `setAttribute` 或 `getAttribute`。传给构造函数的属性会在对象自身的字段（节点的 `id`、边的已检查的 `targets`）设置好之后再设置。
+- 重写属性写入方式的类应重写 `setAttribute`：每次写入都经过它（`setAttributes`、构造函数、DSL、转换器，以及已弃用的 `set` 和 `apply`），每次读取都经过 `getAttribute`。在 3.x 中重写了 `set`、`apply` 或 `get` 的类，请改为重写 `setAttribute` 或 `getAttribute`。图和子图还有一个入口：在 DSL 中写下的图属性赋值（`g.rankdir = 'LR'`）以及 `fromDot` 读到的赋值，是通过 `addAttributeAssignment` 而不是 `setAttribute` 添加的（保留属性表的旧版类仍经过 `setAttribute`）。需要看到每次写入的图类应同时重写这两个方法。传给构造函数的属性会在对象自身的字段（节点的 `id`、边的已检查的 `targets`）设置好之后再设置。
 - 您自己实现的模型（不是来自核心类）具有这些新方法；只读类型（`ReadonlyNodeModel` 等）通过 `getAttribute`、`hasAttribute` 和 `getAttributeNames` 读取。
 - `AttributesGroup`（以及 `AttributesGroupModel` 类型）已弃用：不再有任何东西创建它。
 - 在 DOT DSL 中，属性仍然是属性（property）（`a.label = 'A'`）；方法在模型上（`modelOf(a).setAttribute(...)`）。
