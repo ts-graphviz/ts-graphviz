@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsc --noEmit && tsx test-import.ts && tsx state-machine.ts"
+    "test": "tsc --noEmit && tsx test-import.ts && tsx state-machine.ts && tsx network-topology.ts"
   },
   "dependencies": {
     "@types/node": "^24.19.2",
