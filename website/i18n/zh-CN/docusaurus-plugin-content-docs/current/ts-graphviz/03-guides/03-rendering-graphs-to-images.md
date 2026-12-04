@@ -87,7 +87,7 @@ Graphviz 会读取 DOT 源码指名的文件，并把源码给出的链接写入
 
 该检查会以名为 `SecurityError`、`code` 为 `TSG_ERR_UNSAFE_DOT` 的 `DOMException` 拒绝：
 
-- 让 Graphviz 读取文件的属性：`image`、`shapefile`、`imagepath`、`fontpath`、`stylesheet`、是路径的字体名称，以及 类似 HTML 的标签中的 `<IMG>`；
+- 让 Graphviz 读取文件的属性：`image`、`shapefile`、`imagepath`、`fontpath`、`stylesheet`、是路径的字体名称，以及类似 HTML 的标签中的 `<IMG>`；
 - 相对链接、`http`、`https` 或 `mailto` 以外的链接（`URL`、`href` 等），例如 `URL="javascript:…"`；
 - 会未经转义地到达某些输出格式的值，例如未知的 `style` 或控制字符；
 - 尚未检查过的输出格式，例如 `vml` 或 `fig`。
@@ -114,7 +114,7 @@ const blob = await toBlob(dot, { sanitize: false });
 | 值 | 含义 |
 | --- | --- |
 | `true`（默认） | 用默认策略检查源码。 |
-| `{ policy: 'strict' }` | 还会拒绝 Graphviz 未定义的所有属性和 类似 HTML 的标记。 |
+| `{ policy: 'strict' }` | 还会拒绝 Graphviz 未定义的所有属性和类似 HTML 的标签。 |
 | `{ maxASTNodes: … }` 及其他解析器限制 | 用这些限制检查源码。它们可以与 `policy` 一起给出。 |
 | `false` | 不检查。源码不经解析，原样到达 Graphviz。 |
 

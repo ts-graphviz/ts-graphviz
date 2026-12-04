@@ -89,8 +89,8 @@ Graphviz は、DOT ソースが名前を挙げたファイルを読み、ソー�
 
 - Graphviz にファイルを読ませる属性：`image`、`shapefile`、`imagepath`、`fontpath`、`stylesheet`、パスになっているフォント名、HTML ライクなラベルの `<IMG>`
 - 相対リンク、`http`、`https`、`mailto` 以外のリンク（`URL`、`href` など）。たとえば `URL="javascript:…"`
-- 一部の出力形式にエスケープされずに届く値。たとえば未知の `style` や制御文字
-- 検査されていない出力形式。たとえば `vml` や `fig`
+- 一部の出力フォーマットにエスケープされずに届く値。たとえば未知の `style` や制御文字
+- 検査されていない出力フォーマット。たとえば `vml` や `fig`
 
 解析できないソースは、コマンドを開始する前に `DotSyntaxError`（`code` は `TSG_ERR_DOT_SYNTAX`）で reject されます。
 
@@ -160,7 +160,7 @@ const blob = await toBlob(dot, {
 | 状況 | エラー | `code` |
 | --- | --- | --- |
 | DOT を解析できない | `DotSyntaxError` | `TSG_ERR_DOT_SYNTAX` |
-| `sanitize` が DOT または出力形式を拒否した | `SecurityError` という名前の `DOMException` | `TSG_ERR_UNSAFE_DOT` |
+| `sanitize` が DOT または出力フォーマットを拒否した | `SecurityError` という名前の `DOMException` | `TSG_ERR_UNSAFE_DOT` |
 | データのオプション（`format`、`layout`、`attributes`、数値、フラグ）が型や範囲の外にある | `TypeError` または `RangeError` | `TSG_ERR_INVALID_OPTION` |
 | コマンドを開始できない、またはエラーで終了した | `CommandExecutionError` | `TSG_ERR_COMMAND_FAILED` |
 | 出力が `maxOutputSize` より大きい、または `maxOutputSize` が負か有限でない | `RangeError` | `TSG_ERR_OUTPUT_LIMIT_EXCEEDED` |
@@ -211,7 +211,7 @@ try {
 ## 解説
 
 - **`dot` コマンドの実行**：`toBlob` は、提供された DOT 文字列（またはモデル）とオプションで `dot` コマンドを実行します。コマンドはシェルを介さず、引数の配列で開始されます。
-- **出力形式**：オプションで希望する出力形式（例：`svg`、`png`）を指定します。Blob の `type` はそのメディアタイプで、よく知られたメディアタイプがない形式では空です。
+- **出力フォーマット**：オプションで希望する出力フォーマット（例：`svg`、`png`）を指定します。Blob の `type` はそのメディアタイプで、よく知られたメディアタイプがないフォーマットでは空です。
 - **ランタイム互換性**：Node.js と Deno 環境の両方で動作します。
 - **信頼されたオプション**：`dotCommand`、`library`、`schema` はアプリケーションの設定です。エンドユーザーの入力から受け取らないでください。その他のオプションは実行時に検査されます。
 
@@ -223,6 +223,6 @@ try {
 
 ## 追加の注意点
 
-- **ブラウザサポート**：`ts-graphviz/adapter` はブラウザー環境での実行をサポートしていません。ブラウザーでは、`toBlob` は `code` が `TSG_ERR_UNSUPPORTED_ENVIRONMENT` のエラーを投げます。ブラウザー上でグラフをレンダリングする必要がある場合は、`d3-graphviz` や `@hpcc-js/wasm-graphviz` などのライブラリを検討してください。これらは WebAssembly を使用してブラウザー内で DOT グラフをレンダリングします。
+- **ブラウザーサポート**：`ts-graphviz/adapter` はブラウザー環境での実行をサポートしていません。ブラウザーでは、`toBlob` は `code` が `TSG_ERR_UNSUPPORTED_ENVIRONMENT` のエラーを投げます。ブラウザー上でグラフをレンダリングする必要がある場合は、`d3-graphviz` や `@hpcc-js/wasm-graphviz` などのライブラリを検討してください。これらは WebAssembly を使用してブラウザー内で DOT グラフをレンダリングします。
 - **Graphviz のインストール**：Graphviz がシステムにインストールされ、PATH からアクセスできることを確認してください。
 - **アップグレード**：`toStream` や `toFile` を呼んでいるコードは、[移行ガイド](../99-migration-guides/v3-to-v4/index.md)を参照してください。

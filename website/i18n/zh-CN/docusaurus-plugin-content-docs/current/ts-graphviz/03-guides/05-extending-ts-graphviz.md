@@ -217,7 +217,7 @@ console.log(toDot(h));
 
 ### 自定义类型
 
-自定义的属性和值类型，以及 Graphviz 插件添加的布局引擎和输出格式，都列在模式（`defineSchema`）中：属性为一个套件的模型提供类型，格式和布局为传入该模式的适配器调用提供类型。整个程序的类型不会改变：不能通过声明合并（`declare module '@ts-graphviz/common'`）扩展类型。
+自定义的属性和值类型，以及 Graphviz 插件添加的布局引擎和输出格式，都列在模式（`defineSchema`）中：属性为一个套件的模型提供类型，格式和布局为传入该模式的适配器调用提供类型。整个程序的类型不会改变：类型不会通过声明合并（`declare module '@ts-graphviz/common'`）被扩展。
 
 ### 用例
 
@@ -278,7 +278,7 @@ console.log(
 ```
 
 - `attr<T>()` 添加属性；`attr.extend<T>()`（内置类型或 `T`）和 `attr.override<T>()`（用 `T` 代替）修改内置属性。每个条目都给出其类型，并且总是明确说明适用哪一种：对内置属性使用 `attr<T>()` 是类型错误。
-- `types` 通过 `values.extend<T>()` 或 `values.override<T>()` 修改值类型（`color`、`style`、`shape`、`arrowType` 等），从而修改使用该类型的所有属性。以参数给出的名称（`values.extend('sketchy')`）在运行时也存在，会传给 `sanitize` 和适配器；类型参数（`values.extend<'sketchy'>()`）只提供类型。添加的名称必须是渲染目标输出能理解的。Graphviz 会把不认识的样式作为过程调用写入 PostScript 输出，由 `dot -l` 加载的 PostScript 库定义它；SVG 输出会发出警告并忽略它。
+- `types` 通过 `values.extend<T>()` 或 `values.override<T>()` 修改值类型（`color`、`style`、`shape`、`arrowType` 等），从而修改使用该类型的所有属性。以参数给出的名称（`values.extend('sketchy')`）在运行时也存在，会传给 `sanitize` 和适配器；类型参数（`values.extend<'sketchy'>()`）只提供类型。添加的名称必须是渲染目标输出能理解的。Graphviz 会把不认识的样式作为过程调用写入 PostScript 输出，它可以由 `dot -l` 加载的 PostScript 库定义；SVG 输出会发出警告并忽略它。
 - 种类为 `graph`、`subgraph`、`cluster`、`node` 和 `edge`。
 - 只有该套件的模型使用模式进行类型检查：`withModelKit({ schema })`、`createModelKit({ schema, Node: MyNode })`（配合 `class MyNode extends Node<typeof schema> {}`）以及 `fromDot(dot, { convert: { models: { schema } } })`。其他图（例如某个库的图）不受影响。
 

@@ -297,7 +297,7 @@ console.log(toDot(G));
 
 ## スキーマで型付けしたコンポーネント
 
-コンポーネントはデフォルトのキットで型付けされています。独自の属性（スキーマ。[ts-graphviz の拡張](./05-extending-ts-graphviz.md#カスタム属性の追加)を参照）には、`createComponents` がキットで型付けした同じコンポーネントを返します。ルートや変換には同じスキーマを渡します。
+コンポーネントは既定のキットで型付けされています。独自の属性（スキーマ。[ts-graphviz の拡張](./05-extending-ts-graphviz.md#カスタム属性の追加)を参照）には、`createComponents` がキットで型付けした同じコンポーネントを返します。ルートや変換には同じスキーマを渡します。
 
 ```tsx
 import { createComponents, fromElement } from '@ts-graphviz/react';

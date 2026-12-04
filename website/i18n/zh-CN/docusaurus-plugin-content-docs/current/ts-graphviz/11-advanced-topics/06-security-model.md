@@ -62,10 +62,10 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 - **普通字符串是字面文本。** 任何用作 id、端口、属性键或属性值的 `string` 在写出时都会被完全转义，因此它无法结束带引号的字符串、添加语句，或被读作类似 HTML 的标签。`fromDot(toDot(g))` 返回相同的字符串。其他类型的属性值或 id，例如来自已解析 JSON 的数组或对象，会用 `String()` 转换并以同样的方式转义（数字和布尔值除外，见下文）。`String()` 无法转换的值，例如 `Object.create(null)`，会抛出 `String()` 引发的 `TypeError`。
 - **不得写出的值会被拒绝。** 空字符（`RangeError`，代码 `TSG_ERR_NUL_CHARACTER`）无法在 DOT 中表示，会被拒绝而不是被丢弃。
 - **布尔值不加引号地写成 `true`/`false`；数字只有在符合 DOT 自己的数字形式时才不加引号地写出。** JavaScript 可能以不同形式打印的内容（`1e21`、`NaN`、`Infinity`）会写成带引号的字符串。
-- **边目标的简写是唯一会解析字符串的地方。** `g.edge(['a:p:n', 'b'])` 按 `:` 把字符串拆分为 id、端口和方位（与 DOT 相同）。多于三个部分的字符串，或第三部分不是方位点的字符串，会以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，而不是丢失其中一部分。本身包含 `:` 的 id 必须以 `{ id: 'a:b' }` 的形式给出；这样它就和其他 id 一样是字面文本。
+- **边端点的简写是唯一会解析字符串的地方。** `g.edge(['a:p:n', 'b'])` 按 `:` 把字符串拆分为 id、端口和方位（与 DOT 相同）。多于三个部分的字符串，或第三部分不是方位点的字符串，会以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，而不是丢失其中一部分。本身包含 `:` 的 id 必须以 `{ id: 'a:b' }` 的形式给出；这样它就和其他 id 一样是字面文本。
 - **共享结构和循环结构有上限。** 用代码构建的 AST 可以在多个位置保存同一个节点对象，这样的节点在每个位置都会被转换或打印。`toModel` 和 `stringify` 限制它们再次到达这类节点的次数（`maxSharedNodes`，默认 100 000；超过时抛出代码为 `TSG_ERR_SHARED_NODE_COUNT_EXCEEDED` 的 `RangeError`），`fromModel` 限制它创建的 AST 节点数量（`maxASTNodes`，100 000；代码为 `TSG_ERR_AST_NODE_COUNT_EXCEEDED` 的 `RangeError`）。包含自身的 AST 或模型会以 `TypeError`（代码 `TSG_ERR_CYCLIC_STRUCTURE`）拒绝，或者在 `toModel` 先到达共享节点限制时由该限制拒绝，而不是无休止地递归。解析得到的 AST 不共享任何节点。这些限制可以用 `0` 禁用；对用不受信任的数据构建的结构不要这样做。
 - **打印不递归。** `stringify` 用循环和自己的栈打印任意深度的 AST，所需时间与输出的大小成线性关系。很深的 AST 无法使它耗尽调用栈。缩进使输出按深度乘以大小增长。
-- **方位点是关键字，并会被检查。** 方位点按原样写出，因此 `toDot` / `fromModel` 只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`），并以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝其他任何值，以对象形式给出的边目标也是如此。
+- **方位点是关键字，并会被检查。** 方位点按原样写出，因此 `toDot` / `fromModel` 只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`），并以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝其他任何值，以对象形式给出的边端点也是如此。
 - **键无法夹带语法。** 是 DOT 关键字或不是普通标识符的属性键会加引号；来自已解析输入的 `__proto__` 键会落在原型为 null 的记录上，不会改变对象的原型。
 
 **不作承诺**
@@ -123,7 +123,7 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 
 ## SM-5. 受信任的代码：模型、插件和上下文
 
-模型类、`ModelKit`（`createModelKit`）、转换器和打印器插件以及 `react` 组件以应用程序的权限运行。提供行为不当的类或插件，或以类型所禁止的方式调用 API，是应用程序中的 bug，而不是 ts-graphviz 的漏洞。库仍然会在可能的地方安全地失败：无效的边目标是 `TypeError`（`TSG_ERR_INVALID_EDGE_TARGETS`），缺少插件是 `Error`（`TSG_ERR_NO_PLUGIN`），React 中的 `htmlLikeFromElement` 限制递归深度（默认 1000）并检测循环。
+模型类、`ModelKit`（`createModelKit`）、转换器和打印器插件以及 `react` 组件以应用程序的权限运行。提供行为不当的类或插件，或以类型所禁止的方式调用 API，是应用程序中的 bug，而不是 ts-graphviz 的漏洞。库仍然会在可能的地方安全地失败：无效的边端点是 `TypeError`（`TSG_ERR_INVALID_EDGE_TARGETS`），缺少插件是 `Error`（`TSG_ERR_NO_PLUGIN`），React 中的 `htmlLikeFromElement` 限制递归深度（默认 1000）并检测循环。
 
 **类型扩展**（由 `defineSchema` 定义、带有您自己的属性、值类型、布局或格式的模式，参见 *扩展 ts-graphviz*）改变 TypeScript 类型并添加名称；它们不添加会运行的代码，本身不是攻击面。`sanitize` 在运行时检查 DOT 中的内容：在默认策略下，模式的属性会受到每个值都要受到的检查；strict 策略会拒绝它，除非 `sanitize` 得到了该模式（它的 `schema` 选项，由适配器传入）并且该属性位于模式赋予它的那种对象上（`node` 属性在节点上和 `node [...]` 中，`edge` 属性在边上和 `edge [...]` 中，`graph`、`subgraph` 和 `cluster` 属性在该种类的图及其 `graph [...]` 中；在任何位置设置了 `cluster` 的源码中，名称不是 `cluster…` 的子图只接受模式同时赋予两者的属性），并且无论模式怎么说，都绝不允许读取文件的属性；此时模式得到的样式名称（`values.extend('sketchy')`，仅限字母）是已知样式。在 `sanitize` 开启时，输出格式会被拒绝，除非它在任何 `:renderer` 后缀之前的名称是 `sanitize` 已检查过的格式。进行扩展，以及决定根据不受信任的输入渲染自定义属性或格式，是应用程序的责任。
 
@@ -220,7 +220,7 @@ ES 模块和内置原型由一个进程的每个模块共享。应用程序中�
 - **选项是自有属性。** 每个公开的入口点都只从其自有的可枚举属性读取它的选项对象，以及嵌套在其中的选项对象（`attributes` 及其 `graph` / `node` / `edge`、`sanitize` 的选项对象、`parse`、`convert`、`print`）（`@ts-graphviz/common` 中的 `ownOptions`）。继承来的属性绝不会选择命令（`dotCommand`）、关闭 `sanitize`、添加参数（`library`、`-G`）、提高解析限制，或改变解析或打印的内容（#1757）。
 - **进程选项和命令行是自有属性。** Node.js 入口用没有原型的选项、`shell: false`，以及由 `process.env` 自有变量构成的无原型副本作为环境来启动 `dot`（否则 `child_process.spawn` 会把继承来的可枚举键复制到子进程的环境中，而且某些 Node.js 版本会读取继承来的 `shell`）。Deno 入口向 `Deno.Command` 和 `Deno.open` 传递无原型的选项。`library` 中只有数组自身拥有的元素会被传递；空位会被跳过。
 - **输出到达它应该到达的地方，一个字节都不差。** 这对继承来的数据值成立：字符串、数字、布尔值，以及只包含这类值的普通对象和数组。对于包含函数或类型化数组的值则不成立，例如带有缓冲区和回调的 `onread`（参见 *不作承诺*）。Node.js 会把流的选项对象复制到一个普通对象中，因此适配器不向 Node.js 的流提供选项对象。命令的输入以字节写入。即使有继承来的 `encoding`，它的输出也以字节读取，并以用无原型选项构建的 Blob 返回，因此继承来的 `type` 或 `endings` 不会生效。每个管道在结束后就被释放，因此继承来的 `allowHalfOpen` 无法让调用一直等待。
-- **可选字段只在被拥有时读取。** 节点引用的 `port` 和 `compass` 只有在 AST 节点或模型目标拥有它们时才读取（解析出的 `a -> b` 两者都没有），因此继承来的属性绝不会代替它们被打印、转换或检查。
+- **可选字段只在被拥有时读取。** 节点引用的 `port` 和 `compass` 只有在 AST 节点或模型端点拥有它们时才读取（解析出的 `a -> b` 两者都没有），因此继承来的属性绝不会代替它们被打印、转换或检查。
 - **按名称查找时读取自有条目。** 传给 `with()` 的模型类、`htmlLikeFromElement` 的元素表，以及 `isTsGraphvizError` 检查的 `code`，都只作为自有属性读取。
 - **没有共享的配置。** 导入包不会改变任何共享状态（v4 移除了共享的模型上下文，参见 v3 到 v4 的指南）；默认值来自冻结的对象（`defaultModelKit`、`legacyModels`、模型工厂）。
 - **导出的数据已冻结。** `ERROR_CODES` 无法被修改，因此没有任何模块能改变 `isTsGraphvizError` 接受的内容。

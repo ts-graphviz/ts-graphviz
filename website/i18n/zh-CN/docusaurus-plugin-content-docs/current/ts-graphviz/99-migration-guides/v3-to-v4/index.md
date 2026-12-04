@@ -86,8 +86,8 @@ try {
 | 文本中有空字符 | `RangeError` | `TSG_ERR_NUL_CHARACTER` |
 | 类似 HTML 的标记不配对 | `RangeError` | `TSG_ERR_INVALID_HTML_LIKE` |
 | 向 `ArrowType.build()` 传入 Graphviz 没有的形状、没有形状或多于四个形状，或在其他形状之后以 `none` 结尾 | `RangeError` | `TSG_ERR_INVALID_ARROW` |
-| 目标少于两个的边，或格式错误的目标 | `TypeError`（以前是普通的 `Error`） | `TSG_ERR_INVALID_EDGE_TARGETS` |
-| 以 `:` 分隔的部分多于三个，或第三部分不是方位点的字符串边目标（`'a:b:c:d'`、`'a:p:north'`；3.x 会丢弃多余的部分） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| 端点少于两个的边，或格式错误的端点 | `TypeError`（以前是普通的 `Error`） | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| 以 `:` 分隔的部分多于三个，或第三部分不是方位点的字符串边端点（`'a:b:c:d'`、`'a:p:north'`；3.x 会丢弃多余的部分） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | 包含 `:` 的端口 | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | `Graph`、`Node`、`Edge` 以外的属性列表种类 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | 指向子图的边到达的节点多于 `maxEdgeTargets` | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
@@ -118,7 +118,7 @@ try {
   | `RootModelsContext`、`registerDefault()` | `defaultModelKit`（已冻结）；导入时不再有任何东西修改共享状态 |
   | `withContext(...)` | `withModelKit(...)` |
 
-- 套件用 `createDigraph`、`createGraph`、`createSubgraph`、`createNode` 和 `createEdge` 创建。它们只负责创建：返回的内容在您添加（`addNode`、`addEdge`、`addSubgraph`）之前不属于任何图，并且 `createEdge` 不会添加其目标所引用的节点。
+- 套件用 `createDigraph`、`createGraph`、`createSubgraph`、`createNode` 和 `createEdge` 创建。它们只负责创建：返回的内容在您添加（`addNode`、`addEdge`、`addSubgraph`）之前不属于任何图，并且 `createEdge` 不会添加其端点所引用的节点。
 - DSL 的语句用该 DSL 的套件创建，并添加到图中。无论图是用什么类创建的，`dsl(model)` 都用默认套件创建：要用其他类创建，请传入套件（`dsl(model, kit)`）。第二个参数是其他任何东西时，会得到 `code: 'TSG_ERR_NOT_A_MODEL_KIT'` 的 `TypeError`。
 - 套件有一个 `Dot` 类（参见第 5 节）；`createModelKit` 会补上您未指定的类。
 - `@ts-graphviz/ast` 中的 `toModel(ast, { models })` 现在**必须**提供 `models`（该包没有自己的类）：请传入 `defaultModelKit` 或 `createModelKit({...})`。`fromDot(source, { convert: { models } })` 仍然可以只接受部分类。
@@ -190,7 +190,7 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 - `parse` 以及 `fromDot` 的 `parse` 的 `startRule` 选项改名为 `as`，结果的类型由它决定（`ParseResultByRule[R]`；联合类型给出结果的联合类型）：`parse(s, { startRule: 'Edge' })` → `parse(s, { as: 'Edge' })`，`fromDot(s, { parse: { startRule: 'Node' } })` → `fromDot(s, { parse: { as: 'Node' } })`。`startRule` 仍然可用，但已弃用，将在 v5 中移除。
 - `DotSyntaxError` 有一个 `location`（带 `offset`、`line`、`column` 的 `{ start, end }`），当错误不在某个位置时（输入超过 `maxInputSize` 或 `maxASTNodes`）为 `undefined`；还有一个 `limit`：源码超过了其限制的解析选项（`'maxInputSize'`、`'maxASTNodes'`、`'maxNestingDepth'`、`'maxHtmlNestingDepth'` 或 `'maxEdgeChainDepth'`），对其他任何语法错误为 `undefined`。解析器拒绝的每个 DOT 都带有同一个代码 `TSG_ERR_DOT_SYNTAX`；请读取 `limit` 来区分过大或过深的源码（按此报告，或对受信任的输入提高该选项）与语法错误。它的 `code`、`location` 和 `limit` 是契约；消息文本和 `cause`（解析器的内部错误）不是契约，在任何版本中都可能改变，因此不要从 `cause` 读取位置或限制。
 - 语句内部的注释会被解析，并作为 `leadingComments` / `trailingComments` / `danglingComments` 保存在最近的节点上；遍历 AST 节点每个属性的代码现在也会遇到这些 `Comment` 节点的数组。没有 `;` 的语句的位置在它的最后一个记号处结束。
-- **边的目标就是 Graphviz 所具有的那些**：`EdgeTargetASTNode` 是 `NodeRef`（`a:p`）、`NodeRefList`（`a:p, b`，逗号列表，保留端口）或 `Subgraph`（`{ a b }`、带任意语句的 `subgraph s { ... }`；目标是其中的每个节点）。`NodeRefGroup` 没有了：`{a b}` 解析为由 `Node` 语句组成的匿名 `Subgraph`，其端口 Graphviz 一向忽略。`toDot` 把带端口或方位点的模型组写成逗号列表，因此端口现在能到达 Graphviz（在 `{...}` 中它们会被悄悄丢弃）；没有端口的组仍然写成 `{a b}`。解析器还读取逗号列表（`a, b -> c`、`a, b [shape=box];`）和作为边目标的子图，并且没有 `;` 的边的位置不再包含其后的空白。
+- **边的端点就是 Graphviz 所具有的那些**：`EdgeTargetASTNode` 是 `NodeRef`（`a:p`）、`NodeRefList`（`a:p, b`，逗号列表，保留端口）或 `Subgraph`（`{ a b }`、带任意语句的 `subgraph s { ... }`；端点是其中的每个节点）。`NodeRefGroup` 没有了：`{a b}` 解析为由 `Node` 语句组成的匿名 `Subgraph`，其端口 Graphviz 一向忽略。`toDot` 把带端口或方位点的模型组写成逗号列表，因此端口现在能到达 Graphviz（在 `{...}` 中它们会被悄悄丢弃）；没有端口的组仍然写成 `{a b}`。解析器还读取逗号列表（`a, b -> c`、`a, b [shape=box];`）和作为边端点的子图，并且没有 `;` 的边的位置不再包含其后的空白。
 - `Literal` 的 `quoted: boolean | 'html'` 被 `kind: 'bare' | 'quoted' | 'html'`（`LiteralKind`）取代：`quoted: false` → `kind: 'bare'`，`quoted: true` → `kind: 'quoted'`，`quoted: 'html'` → `kind: 'html'`。旧字段把字符串如何书写（不加引号还是加引号，Graphviz 对两者的读法相同）与它是什么（类似 HTML 的值）混在一起，而且 `if (literal.quoted)` 对 HTML 字符串也为真。
 - 带引号的 `Literal` 保存原始的源码文本（转义序列保持原样），`stringify` 会原样写回；转义和反转义在模型 ⇄ AST 的转换中进行。
 - 只有当不加引号的 `Literal`（3.x 中的 `quoted: false`）是一个 ID 时，`stringify` 才不加引号地写出它。DOT 关键字（`edge`、`Node` 等）、后面跟着字母的数字（`1abc`）、空字符串、带空格或 `$` 的值，或者其他任何不是一个标识符或数字的文本，都会加引号写出。3.x 也给其中大多数加了引号，但把关键字、后面跟着字母的数字以及带 `$` 的标识符原样写出：Graphviz 把关键字读作语句的开头，把 `1abc` 读作两个 ID，把 `$` 读作语法错误。
@@ -286,7 +286,7 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 `@ts-graphviz/common` 有模型的只读视图：`ReadonlyNodeModel`、`ReadonlyEdgeModel`、`ReadonlySubgraphModel`、`ReadonlyRootGraphModel`、`ReadonlyDotModel`、`ReadonlyAttributeListModel` 和 `ReadonlyAttributes`，以及联合类型 `AnyReadonlyDotObjectModel` 和值类型 `DotValue`（`string | number | boolean | EscStringValue | HTMLLikeValue`）。它们只包含读取所需的内容（id、以 `size` / `values` / `get(key)` 表示的属性、图的内容），因此每个模型都符合它们：内置的模型、`@ts-graphviz/core` 的类，以及您自己的模型类。
 
 - **读取方接受任何模型。** `toDot`、`fromModel` / `FromModelConverter`（`@ts-graphviz/ast`）以及 `ts-graphviz/adapter` 的 `toBlob` 的模型输入（`DotInput`）接受 `AnyReadonlyDotObjectModel`（或其 DOT DSL，参见第 1 节），而不是 `DotObjectModel`。每个模型仍然被接受；只有 `$$type` 的对象（例如 `{ $$type: 'Node' }`）不再能通过编译。
-- **边的目标是只读引用。** `NodeRef` 是 `ReadonlyNodeModel | ForwardRefNode`（3.x：`NodeModel | ForwardRefNode`）：边只使用目标节点的 id，因此任何节点模型都可以作为目标。读取 `edge.targets` 得到只读的节点；要修改目标节点，请在图中查找它（`graph.getNodes(target.id)`）。强制转换为元组类型的节点数组（`nodes as EdgeTargetTuple`）不再能通过编译；请改为转换为节点的元组（`nodes as [NodeModel, NodeModel]`）。
+- **边的端点是只读引用。** `NodeRef` 是 `ReadonlyNodeModel | ForwardRefNode`（3.x：`NodeModel | ForwardRefNode`）：边只使用端点节点的 id，因此任何节点模型都可以作为端点。读取 `edge.targets` 得到只读的节点；要修改端点节点，请在图中查找它（`graph.getNodes(target.id)`）。强制转换为元组类型的节点数组（`nodes as EdgeTargetTuple`）不再能通过编译；请改为转换为节点的元组（`nodes as [NodeModel, NodeModel]`）。
 - **对未知值使用类型守卫会收窄为只读类型。** 对 `unknown` 使用 `isNodeModel(value)` 得到 `ReadonlyNodeModel`（3.x：`NodeModel`；对 `DotObjectModel` 这样的其他对象类型，则得到它与 `ReadonlyNodeModel` 的交叉类型），`isEdgeModel`、`isSubgraphModel`、`isRootGraphModel`、`isDotModel` 和 `isAttributeListModel` 同理：该检查查看 `$$type` 和少数几个字段，无法区分可写的模型与其他对象。给定一个模型时，守卫会保留您的类型：对 `AnyDotObjectModel`（或您自己的类的联合类型），`isNodeModel` 收窄为 `NodeModel`（或您的节点类），`models.filter(isNodeModel)` 仍然是 `NodeModel[]`（对 `unknown[]` 则是 `ReadonlyNodeModel[]`）。如果您需要从未知值得到可写的模型，请在创建模型的地方保留它，或在它的图中按 id 查找。
 
 要编写一个接受任意节点（或图）并且只读取它的函数，请用只读类型作为其参数的类型：
@@ -334,7 +334,7 @@ digraph((g) => {
   });
   ```
 
-  在任何其他语句之前添加的同种默认属性语句，都会并入这同一组开头的默认值，因此它不是会覆盖它们的"后面的语句"。在模型上，在添加任何其他语句之前调用的 `addAttributeList('Node', {})` 做的是同样的事。用 `fromDot` 读取的图已经有了语句，因此请把这样的默认值写在 DOT 源码的最前面。`graph [...]` 则不同：写在图自身的属性之后时，它会覆盖这些属性。
+  在任何其他语句之前添加的同种默认属性语句，都会并入这同一组开头的默认值，因此它不是会覆盖它们的“后面的语句”。在模型上，在添加任何其他语句之前调用的 `addAttributeList('Node', {})` 做的是同样的事。用 `fromDot` 读取的图已经有了语句，因此请把这样的默认值写在 DOT 源码的最前面。`graph [...]` 则不同：写在图自身的属性之后时，它会覆盖这些属性。
 - 要保持 3.x 的输出，请从 `ts-graphviz/legacy`（使用 3.x 的类的相同 API）导入，或者把 `legacyModels` 作为模型类传入（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）。两者都已弃用，将在 v5 中移除。
 - `addAttributeList(kind, attributes)` 返回它添加的列表（DSL 的 `g.node({ ... })` 返回它的 DSL）；保留它即可在之后修改这些默认值，或者把它传给 `removeAttributeList` 以移除该语句。
 - `graph.attributes` 已弃用，将在 v5 中移除：它只是开头的默认值。请改写默认属性语句。

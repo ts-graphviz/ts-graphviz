@@ -385,9 +385,9 @@ DOT では、`a [color=red]; b; a [shape=box]` は `a` を 2 度宣言し、Grap
 | `g.getNode('a')` | `g.getNodes('a')[0]`（`getNodes` は、その id のすべての宣言を順に返します） |
 | `g.getSubgraph('s')` | `g.getSubgraphs('s')[0]` |
 | `g.nodes`、`g.edges`、`g.subgraphs` | `g.getNodes()`、`g.getEdges()`、`g.getSubgraphs()`（毎回新しい配列）。`getNodes()` は、同じ id を持つ複数の宣言も含め、すべての宣言を返します |
-| `g.addNode(new Node('a'))` はすでにある `a` を置き換える | `a` の宣言をもう 1 つ、末尾に追加する |
-| `g.removeNode('a')` | `a` のすべての宣言を取り除く。`g.removeNode(node)` はその 1 つを取り除く |
-| `g.node('a')` はすでにある `a` を返す | DSL では `a` をもう一度宣言する。すでにあるものは `dsl(modelOf(g).getNodes('a')[0])` で取得する |
+| `g.addNode(new Node('a'))` はすでにある `a` を置き換えます | `a` の宣言をもう 1 つ、末尾に追加します |
+| `g.removeNode('a')` | `a` のすべての宣言を取り除きます。`g.removeNode(node)` はその 1 つを取り除きます |
+| `g.node('a')` はすでにある `a` を返します | DSL では `a` をもう一度宣言します。すでにあるものは `dsl(modelOf(g).getNodes('a')[0])` で取得します |
 
 - `toDot(fromDot(source))` は、宣言をそれぞれ元の位置に書き戻すので、ソースと同じようにレンダリングされます。
 - `@ts-graphviz/react` では、`<Node>` はそれぞれ別の宣言です。2 つの要素や、1 つのコンテナー上の 2 つのルートが同じ id を持つ場合もそうです。

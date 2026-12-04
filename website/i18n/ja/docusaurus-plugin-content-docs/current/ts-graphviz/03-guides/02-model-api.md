@@ -212,7 +212,7 @@ G.addNode(b);
 G.addEdge(kit.createEdge([a, b])); // エッジだけを追加する
 ```
 
-DOT DSL もキットで作ります。ファクトリーは自分のキットで作り、`dsl(model, kit)` は `kit` で作るモデルの DSL を返します（`dsl(model)` は既定のキットを使います）。
+DOT DSL もキットで作ります。ファクトリーは自分のキットで作り、`dsl(model, kit)` はそのモデルの DSL を返し、その文は `kit` で作られます（`dsl(model)` は既定のキットを使います）。
 
 `legacyModels`（`LegacyGraph`、`LegacyDigraph`、`LegacySubgraph`）は 3.x のクラスで、既定属性の文をすべてグラフごとに一組の既定値にまとめます。`ts-graphviz/legacy` はすべてのファクトリーでこれを使います（[DOT の文の順序](./01-dot-dsl.md#dot-の文の順序)を参照）。これらを使って手で組み立てるときは、サブグラフもレガシーのクラスになるように `createModelKit(legacyModels)` で作ってください。これらは非推奨で、v5 で削除されます。
 
