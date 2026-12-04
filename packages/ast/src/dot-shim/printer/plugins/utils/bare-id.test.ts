@@ -9,7 +9,13 @@ import { isBareId } from './bare-id.js';
 /** Text made of the characters that decide where an ID ends. */
 const idLikeText = fc.oneof(
   fc.string({
-    unit: fc.constantFrom(...'aZ_09.-$ "\\:;[]{}=#/\t\n', 'é', '中', ' ', '😀'),
+    unit: fc.constantFrom(
+      ...'aZ_09.-+e@$ "\\:;[]{}=#/\t\n',
+      'é',
+      '中',
+      ' ',
+      '😀',
+    ),
     maxLength: 6,
   }),
   fc.constantFrom('node', 'EDGE', 'Graph', 'digraph', 'subGraph', 'strict'),
@@ -43,6 +49,12 @@ describe('isBareId', () => {
     ['1abc', false],
     ['1.5.2', false],
     ['-', false],
+    ['+1', false],
+    ['1e5', false],
+    ['@', false],
+    // Graphviz skips a byte order mark where a token starts.
+    ['\uFEFF', false],
+    ['\uFEFFa', true],
     ['', false],
     ['a b', false],
     ['a\n', false],
