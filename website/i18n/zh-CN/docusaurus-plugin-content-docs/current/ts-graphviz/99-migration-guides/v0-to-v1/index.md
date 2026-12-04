@@ -85,8 +85,9 @@ const newDot = stringify(ast);
 **示例：**
 
 ```typescript
-import { attribute } from 'ts-graphviz';
+import { attribute, digraph } from 'ts-graphviz';
 
+const g = digraph('G');
 g.node('Node1', {
   [attribute.label]: 'My Node',
   [attribute.color]: 'red',
