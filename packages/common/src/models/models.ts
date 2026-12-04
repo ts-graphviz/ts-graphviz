@@ -149,6 +149,11 @@ export type SchemaAttributeKey<
  * for one: where the schema is a type parameter, `keyof E` is a union of one
  * deferred type per attribute, and the checker simplifies an `Exclude` it
  * cannot resolve by intersecting each key of `T` with each of them.
+ *
+ * It differs from `Exclude` for `any` keys: with attribute types `E` that
+ * have keys, `BuiltInAttributeKey<any, E>` is `never` where `Exclude` gives
+ * `any`, so `AttributesObject<any, E>` and `AttributeTuple<any, E>` take
+ * only the keys of `E`. Without `E` it is still `any`.
  * @group Models
  */
 export type BuiltInAttributeKey<
