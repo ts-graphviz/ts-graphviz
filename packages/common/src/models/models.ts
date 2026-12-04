@@ -154,13 +154,14 @@ export type SchemaAttributeKey<
 export type BuiltInAttributeKey<
   T extends AttributeKey,
   E extends object = Record<never, never>,
-> = [keyof E] extends [never]
-  ? T
-  : T extends unknown
-    ? [T] extends [keyof E]
-      ? never
-      : T
-    : never;
+> = [keyof E] extends [never] ? T : ExcludeKey<T, keyof E>;
+
+/** `Exclude<T, U>`, in a form the checker does not simplify. */
+type ExcludeKey<T, U> = T extends unknown
+  ? [T] extends [U]
+    ? never
+    : T
+  : never;
 
 /**
  * The value type of the attribute `K` among the attribute types `E` that a
