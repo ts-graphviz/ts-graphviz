@@ -80,6 +80,33 @@ describe('attr and values', () => {
   });
 });
 
+describe('attr and values outside defineSchema', () => {
+  it('do not take their type from an annotation', () => {
+    // @ts-expect-error no type argument, though the annotation has the type
+    const added: SchemaEntry<number, 'add'> = attr();
+    // @ts-expect-error the same for a return type
+    const overridden = (): SchemaEntry<string, 'override'> => values.override();
+    const take = (_entry: SchemaEntry<number, 'extend'>) => {};
+    // @ts-expect-error the same for a parameter
+    take(attr.extend());
+    const typed: SchemaEntry<number, 'add'> = attr<number>();
+    take(attr.extend<number>());
+    expectTypeOf(added).toEqualTypeOf<SchemaEntry<number, 'add'>>();
+    expectTypeOf(overridden).returns.toEqualTypeOf<
+      SchemaEntry<string, 'override'>
+    >();
+    expectTypeOf(typed).toEqualTypeOf<SchemaEntry<number, 'add'>>();
+  });
+
+  it('need a type argument in a schema written in a kit', () => {
+    // @ts-expect-error no type argument
+    createModelKit({ schema: { node: { label: attr.extend() } } });
+    // @ts-expect-error no type argument
+    createModelKit({ schema: { types: { style: values.extend() } } });
+    createModelKit({ schema: { node: { label: attr.extend<number>() } } });
+  });
+});
+
 describe('defineSchema', () => {
   it('gives the schema with the types of its entries', () => {
     expectTypeOf(schema.node['data-id']).toEqualTypeOf<
