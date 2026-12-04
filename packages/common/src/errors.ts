@@ -42,7 +42,7 @@ export const ERROR_CODES = [
   'TSG_ERR_INVALID_HTML_LIKE',
   /** `ArrowType.build()` was given a shape Graphviz does not have, none or more than four shapes, or `none` last after another (`RangeError`). */
   'TSG_ERR_INVALID_ARROW',
-  /** An edge was given fewer than two targets or a target of the wrong shape (`TypeError`). */
+  /** An edge was given fewer than two targets, a target of the wrong shape, or a string target that is not `id`, `id:port`, `id:compass` or `id:port:compass` (`TypeError`). */
   'TSG_ERR_INVALID_EDGE_TARGETS',
   /** A port name contains ':', which Graphviz always reads as a port/compass separator (`TypeError`). */
   'TSG_ERR_INVALID_PORT',
@@ -78,6 +78,8 @@ export const ERROR_CODES = [
   'TSG_ERR_NO_CURRENT_GRAPH',
   /** A React root was rendered after `unmount()` (`Error`). */
   'TSG_ERR_ROOT_UNMOUNTED',
+  /** `defineSchema`, or a model kit, was given something that is not a schema `attr` and `values` describe (`TypeError`). */
+  'TSG_ERR_INVALID_SCHEMA',
 ] as const;
 // Shared by every module of the process: frozen, so no code can change what
 // isTsGraphvizError accepts.

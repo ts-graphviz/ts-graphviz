@@ -87,6 +87,7 @@ try {
 | unbalanced HTML-like markup | `RangeError` | `TSG_ERR_INVALID_HTML_LIKE` |
 | `ArrowType.build()` given a shape Graphviz does not have, no shapes or more than four, or `none` last after another | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | edge with fewer than two targets or a malformed target | `TypeError` (was a bare `Error`) | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| string edge target with more than three `:`-separated parts, or a third part that is not a compass point (`'a:b:c:d'`, `'a:p:north'`; 3.x dropped the extra part) | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | port containing `:` | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | attribute list kind other than `Graph`, `Node`, `Edge` | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | edges to subgraphs reach more than `maxEdgeTargets` nodes | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
@@ -157,7 +158,29 @@ The attribute keys, their documentation and value types in `@ts-graphviz/common`
 - `tailclip` is `boolean` (was `Point`); `tail_lp` is `Point` (was `string`).
 - `ArrowType` (`arrowhead`, `arrowtail`) takes only the modifiers each shape takes in [Graphviz's table](https://graphviz.org/doc/info/arrows.html): `ldot`, `ocrow` and a two-shape name ending in `none` (`dotnone`) are type errors. Names of three or four shapes are made with `ArrowType.build()`, which checks each shape: `ArrowType.build('obox', 'ltee', 'vee')`. To find the names that changed, search for `arrowhead` and `arrowtail`.
 
-The augmentation points (`Attribute.$keys`, `Attribute.$types`, `EdgeAttributeKey.$values`, …) are unchanged.
+**Global type augmentation is removed.** The `$` interfaces that `declare module '@ts-graphviz/common'` extended (`Attribute.$keys`, `Attribute.$types`, `EdgeAttributeKey.$values` and the other `*AttributeKey.$values`, `Style.$styleItem`, `Color.$colors`, `ArrowType.$shape`, `Compass.$values`, …), `$keywords`, `$keywordsValidation` and the `$exclude` interfaces are gone, and so are the `.values` aliases (`EdgeAttributeKey.values`, `Compass.values`, …): the types themselves are the unions. Attributes and value types of your own go in a schema, which types the models of one kit only:
+
+```ts no-check
+// 3.x
+import { $keywords } from '@ts-graphviz/common';
+declare module '@ts-graphviz/common' {
+  export namespace GraphAttributeKey {
+    export interface $values extends $keywords<'hoge'> {}
+  }
+  export namespace Attribute {
+    export interface $keys extends $keywords<'hoge'> {}
+    export interface $types { hoge: string }
+  }
+}
+const g = digraph((g) => { g.hoge = 'fuga'; });
+
+// v4
+const schema = defineSchema({ graph: { hoge: attr<string>() } });
+const { digraph } = withModelKit({ schema });
+const g = digraph((g) => { g.hoge = 'fuga'; });
+```
+
+A value enumeration extended with `declare module` (`Style.$styleItem`, `Color.$colors`, `ArrowType.$shape`, …) becomes `types: { style: values.extend<'my-style'>() }` (or `color`, `arrowType`, …) in the schema. `ArrowType.build` takes the shapes Graphviz draws only, as Graphviz has no arrow shapes of your own; a name extended through `ArrowType.$shape` is written as a string on an attribute whose `arrowType` the schema extends (`types: { arrowType: values.extend<'myarrow'>() }`). Search your code for `declare module '@ts-graphviz/common'`: importing `$keywords` no longer compiles, but a block that does not import it compiles and adds nothing. `PackMode` no longer refers to the misspelt `PickMode` namespace, which is gone. The AST's `AttributeASTNode` and `AttributeASTProperties` take any string as their key by default (`AttributeASTNode<T extends string = string>`), as DOT does.
 
 ## 8. `@ts-graphviz/ast`
 
@@ -170,6 +193,7 @@ The augmentation points (`Attribute.$keys`, `Attribute.$types`, `EdgeAttributeKe
 - **Edge targets are what Graphviz has**: `EdgeTargetASTNode` is `NodeRef` (`a:p`), `NodeRefList` (`a:p, b` — a comma list, ports kept) or `Subgraph` (`{ a b }`, `subgraph s { ... }` with any statements; the target is every node in it). `NodeRefGroup` is gone: `{a b}` parses as an anonymous `Subgraph` of `Node` statements, whose ports Graphviz always ignored. `toDot` writes a model group with a port or compass point as a comma list, so the ports now reach Graphviz (they were silently dropped inside `{...}`); groups without ports are still written `{a b}`. The parser also reads comma lists (`a, b -> c`, `a, b [shape=box];`) and subgraphs as edge targets, and the location of an edge without `;` no longer includes the whitespace after it.
 - `Literal`'s `quoted: boolean | 'html'` is replaced by `kind: 'bare' | 'quoted' | 'html'` (`LiteralKind`): `quoted: false` → `kind: 'bare'`, `quoted: true` → `kind: 'quoted'`, `quoted: 'html'` → `kind: 'html'`. The old field mixed how a string is written (bare or quoted, which Graphviz reads the same) with what it is (an HTML-like value), and `if (literal.quoted)` was also true for HTML strings.
 - A quoted `Literal` holds the raw source text (escape sequences intact) and `stringify` writes it back verbatim; escaping and unescaping happen in the model ⇄ AST conversion.
+- `stringify` writes a bare `Literal` (`quoted: false` in 3.x) without quotes only when it is one ID. A DOT keyword (`edge`, `Node`, …), a numeral followed by letters (`1abc`), an empty string, a value with spaces or `$`, or any other text that is not one identifier or numeral is written quoted. 3.x quoted most of these too, but wrote a keyword, a numeral followed by letters and an identifier with `$` as they were: Graphviz reads a keyword as the start of a statement, `1abc` as two IDs and `$` as a syntax error.
 - The `maxNestingDepth` print option is removed: `stringify` prints an AST of any depth. The `maxNestingDepth` parse option (default 100) is unchanged.
 
 Parser fixes you may notice: all compass points parse (`ne`, `sw`, `c`, `_`, and `a:n` as a compass point), bare identifiers may contain any non-ASCII character, and raw newlines inside quoted strings survive `stringify`.
