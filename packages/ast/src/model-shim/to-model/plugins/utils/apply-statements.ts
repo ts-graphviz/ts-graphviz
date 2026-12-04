@@ -158,8 +158,9 @@ export function applyStatements(
         const value = valueFromLiteral(stmt.value) as AttributeValue;
         // A statement where it is written, as Graphviz reads it (`graph
         // [key=value]` there). The legacy conversion makes every one an own
-        // attribute, as 3.x did.
-        if (legacy) {
+        // attribute, as 3.x did, and so does a graph that keeps its
+        // attributes in a table, which is where it reads them.
+        if (legacy || graph.attributesInStatements !== true) {
           graph.setAttribute(key, value);
           comments.statement(undefined, stmt);
         } else {

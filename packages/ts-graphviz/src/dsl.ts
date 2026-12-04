@@ -68,7 +68,8 @@ import { isLegacyKit } from './legacy-kit.js';
  *   `TSG_ERR_WRITE_ONLY_PROPERTY`, and so does assigning `undefined` (with
  *   `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`). Read a graph's attributes on
  *   the model (`modelOf(g).getAttribute`). With a kit of
- *   `ts-graphviz/legacy` they are the graph's own attributes, as in 3.x.
+ *   `ts-graphviz/legacy`, or a graph class that keeps its attributes in a
+ *   table (`legacyModels`), they are the graph's own attributes, as in 3.x.
  * - The DOT statements `node`, `edge`, `subgraph` and `graph` are methods
  *   of a graph's DSL.
  * - A node's DSL has `port`, every DSL `addComment`, `$$type` (and an
@@ -803,11 +804,17 @@ const PROBED: ReadonlySet<string> = new Set([
 
 /**
  * Whether a DSL's attribute names write graph attribute assignments: those
- * of a graph or subgraph, except with a kit of `ts-graphviz/legacy`, whose
- * names are the graph's own attributes, as in 3.x.
+ * of a graph or subgraph whose attributes are its assignments
+ * (`attributesInStatements`). A class that keeps them in a table (the
+ * legacy classes) has them as the graph's own attributes, as in 3.x, and so
+ * does any graph with a kit of `ts-graphviz/legacy`.
  */
 function assigns(target: object, model: AnyDotObjectModel): boolean {
-  return isGraph(model) && !isLegacyKit(kitFor(target));
+  return (
+    isGraph(model) &&
+    model.attributesInStatements === true &&
+    !isLegacyKit(kitFor(target))
+  );
 }
 
 function unwritable(key: PropertyKey): TypeError {

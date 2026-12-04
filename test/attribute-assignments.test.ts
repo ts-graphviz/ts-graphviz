@@ -11,6 +11,7 @@ import {
   Node,
   Subgraph,
   toDot,
+  withModelKit,
 } from 'ts-graphviz';
 import * as legacy from 'ts-graphviz/legacy';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -182,14 +183,67 @@ describe('graph attribute assignments', () => {
     expect(g).toBeInstanceOf(LegacyDigraph);
     expect(g.getAttribute('bgcolor')).toBe('blue');
     expect(g.statements.map((s) => s.$$type)).toEqual(['Node', 'Node']);
-    // With the legacy classes given to ts-graphviz itself, the conversion is
-    // v4's: the assignment keeps its place.
-    const h = fromDot('digraph { a; bgcolor=blue }', {
-      convert: { models: legacyModels },
+  });
+
+  // The legacy classes keep their attributes in a table
+  // (`attributesInStatements` is false), which `getAttribute` reads: an
+  // assignment goes there with ts-graphviz's own entry too.
+  describe('with legacyModels given to ts-graphviz', () => {
+    it("are the graph's own attributes on the DSL", () => {
+      const G = withModelKit(legacyModels).digraph(
+        'L',
+        { bgcolor: 'red' },
+        (g) => {
+          g.rankdir = 'LR';
+          g.node('a');
+          g.rankdir = 'TB';
+          expect(g.rankdir).toBe('TB');
+          g.subgraph('cluster_s', (s) => {
+            s.label = 'S';
+            expect(s.label).toBe('S');
+          });
+        },
+      );
+      const model = modelOf(G);
+      expect(model).toBeInstanceOf(LegacyDigraph);
+      expect(model.getAttribute('rankdir')).toBe('TB');
+      expect(model.getAttributeNames()).toEqual(['bgcolor', 'rankdir']);
+      expect(model.statements.map((s) => s.$$type)).toEqual([
+        'Node',
+        'Subgraph',
+      ]);
+      expect(flat(toDot(G))).toBe(
+        'digraph "L" { bgcolor = "red"; rankdir = "TB"; "a"; subgraph "cluster_s" { label = "S"; } }',
+      );
     });
-    expect(h.statements.map((s) => s.$$type)).toEqual([
-      'Node',
-      'AttributeAssignment',
-    ]);
+
+    it("are the graph's own attributes from DOT", () => {
+      const g = fromDot(
+        'digraph { rankdir=LR; a; rankdir=TB; subgraph cluster_s { label=S } }',
+        { convert: { models: legacyModels } },
+      );
+      expect(g).toBeInstanceOf(LegacyDigraph);
+      expect(g.getAttribute('rankdir')).toBe('TB');
+      expect(g.hasAttribute('rankdir')).toBe(true);
+      expect(g.statements.map((s) => s.$$type)).toEqual(['Node', 'Subgraph']);
+      expect(g.getSubgraphs('cluster_s')[0]?.getAttribute('label')).toBe('S');
+      g.setAttribute('rankdir', 'BT');
+      const dot = toDot(g);
+      expect(flat(dot)).toBe(
+        'digraph { rankdir = "BT"; "a"; subgraph "cluster_s" { label = "S"; } }',
+      );
+      // And back: the same graph, with the same attributes.
+      const again = fromDot(dot, { convert: { models: legacyModels } });
+      expect(again.getAttribute('rankdir')).toBe('BT');
+      expect(toDot(again)).toBe(dot);
+    });
+
+    it('keep the comments of an assignment out, as with ts-graphviz/legacy', () => {
+      const source = 'digraph { a; /* why */ bgcolor=blue; b }';
+      const options = { convert: { models: legacyModels } };
+      expect(toDot(fromDot(source, options))).toBe(
+        toDot(legacy.fromDot(source)),
+      );
+    });
   });
 });

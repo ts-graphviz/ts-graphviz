@@ -40,7 +40,7 @@ const rankdir = g.statements
   .findLast((s) => s.key === 'rankdir')?.value; // 'TB', as Graphviz resolves it
 ```
 
-A graph, its DOT and the graph read back have the same statements. `fromDot` of `ts-graphviz/legacy` keeps the 3.x reading (every assignment an own attribute); passing `legacyModels` to `fromDot` of `ts-graphviz` does not, since it uses the classes, not the 3.x conversion.
+A graph, its DOT and the graph read back have the same statements. `fromDot` of `ts-graphviz/legacy` keeps the 3.x reading (every assignment an own attribute), and so do the `legacyModels` classes given to `ts-graphviz` (`fromDot(source, { convert: { models: legacyModels } })`, `withModelKit(legacyModels)`): they keep their attributes in a table, so an assignment sets the graph's own attribute, which `getAttribute` reads and the DSL can read and delete.
 
 **Names whose meaning changed.** On a DSL, `id`, `comment` and `size` are the Graphviz attributes of those names; the model's members of those names are on `modelOf(x)`:
 
@@ -366,7 +366,7 @@ digraph((g) => {
   ```
 
   Every default attribute statement of a kind added before any other statement joins these same leading defaults, so it is not a later one that overrides them. On a model, `addAttributeList('Node', {})` does the same, called before any other statement is added. A graph read with `fromDot` already has its statements, so write such defaults first in the DOT source. `graph [...]` is different: written after the graph's own attributes, it overrides them.
-- To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes and the 3.x reading of DOT). Passing `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`) merges the default attribute statements, but keeps v4's graph attribute assignments (below). Both are deprecated and removed in v5.
+- To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes and the 3.x reading of DOT). Passing `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`) merges the default attribute statements and makes every graph attribute assignment the graph's own attribute, written first (below); a node declared again still replaces the first (section 16). Both are deprecated and removed in v5.
 - `addAttributeList(kind, attributes)` returns the list it adds (the DSL's `g.node({ ... })` returns its DSL); keep it to change those defaults later, or pass it to `removeAttributeList` to take the statement out.
 - `graph.attributes` is deprecated, removed in v5: it is the leading defaults only. Write a default attribute statement instead.
 - A graph attribute assignment (`bgcolor=gray;` in a body) keeps its place too, as an `AttributeAssignmentModel` in `statements`: Graphviz reads it as `graph [bgcolor=gray]` where it is written, and `toDot` writes it back as `bgcolor = "gray";` there. 3.x made every one an own attribute, written first, so `a; graph [bgcolor=red]; bgcolor=gray` rendered red. See section 1 for the DSL, and the list below for `fromDot`.
