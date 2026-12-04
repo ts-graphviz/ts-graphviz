@@ -37,6 +37,7 @@ describe.for(SIZES)('graph attributes, %d statements', (statements) => {
     ['getAttribute (not assigned)', () => g.getAttribute('bgcolor')],
     ['hasAttribute', () => g.hasAttribute('key3' as never)],
     ['getAttributeNames', () => g.getAttributeNames()],
+    ['statements', () => g.statements],
     ['setAttribute (assigned once)', () => g.setAttribute('key0' as never, 1)],
     [
       'setAttribute (new) + removeAttribute',
@@ -61,6 +62,9 @@ describe.for(SIZES)('graph attributes, %d statements', (statements) => {
         g.removeAttribute('bgcolor');
       },
     ],
+    // Grows with the graph on `next` too: the node id index is a Map that
+    // has the same key set and deleted on every call, which V8 handles
+    // more slowly as the Map grows.
     [
       'addNode + getAttribute + removeNode',
       () => {

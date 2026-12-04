@@ -38,6 +38,9 @@ export class StatementList {
   }
 
   toArray(): object[] {
+    // Spreading two sets is two to three times slower than `Array.from` of
+    // one, and most graphs have no assignment in `#head`.
+    if (this.#head.size === 0) return Array.from(this.#body);
     return [...this.#head, ...this.#body];
   }
 
