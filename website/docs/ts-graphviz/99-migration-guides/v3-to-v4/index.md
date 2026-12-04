@@ -57,7 +57,7 @@ TypeScript reports most other changes, but these three still compile, so search 
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`, `g.get('rankdir')` | the graph's own attributes: the factory's argument (`digraph('G', { rankdir: 'LR' })`), `modelOf(g).setAttribute(...)`, `modelOf(g).getAttribute(...)` (see section 14); `g.rankdir = 'LR'` writes a graph attribute assignment where it runs (below) |
+| `g.set('rankdir', 'LR')`, `g.get('rankdir')` | the graph's own attributes: the factory's argument (`digraph('G', { rankdir: 'LR' })`), `modelOf(g).setAttribute(...)`, `modelOf(g).getAttribute(...)` (see section 14); `g.rankdir = 'LR'` writes a graph attribute assignment where it runs (see **A graph's attribute names write DOT statements** above) |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'` (or `modelOf(node).setAttribute(...)`) |
 | `node.attributes.delete('label')` | `delete node.label` or `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })` (before the other statements) |
@@ -370,7 +370,7 @@ digraph((g) => {
 - To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes and the 3.x reading of DOT). Passing `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`) merges the default attribute statements and makes every graph attribute assignment the graph's own attribute, written first (below); a node declared again still replaces the first (section 16). Both are deprecated and removed in v5.
 - `addAttributeList(kind, attributes)` returns the list it adds (the DSL's `g.node({ ... })` returns its DSL); keep it to change those defaults later, or pass it to `removeAttributeList` to take the statement out.
 - `graph.attributes` is deprecated, removed in v5: it is the leading defaults only. Write a default attribute statement instead.
-- A graph attribute assignment (`bgcolor=gray;` in a body) keeps its place too, as an `AttributeAssignmentModel` in `statements`: Graphviz reads it as `graph [bgcolor=gray]` where it is written, and `toDot` writes it back as `bgcolor = "gray";` there. 3.x made every one an own attribute, written first, so `a; graph [bgcolor=red]; bgcolor=gray` rendered red. See section 1 for the DSL, and the list below for `fromDot`.
+- A graph attribute assignment (`bgcolor=gray;` in a body) keeps its place too, as an `AttributeAssignmentModel` in `statements`: Graphviz reads it as `graph [bgcolor=gray]` where it is written, and `toDot` writes it back as `bgcolor = "gray";` there. 3.x made every one an own attribute, written first, so `a; graph [bgcolor=red]; bgcolor=gray` rendered red. See [section 1](#1-the-factories-give-the-dot-dsl) for the DSL and for `fromDot`.
 
 ## 14. Attributes: on every object, under the DOM's names
 
