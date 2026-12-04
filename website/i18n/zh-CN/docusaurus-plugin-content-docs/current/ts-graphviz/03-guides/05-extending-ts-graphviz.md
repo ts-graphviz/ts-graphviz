@@ -46,7 +46,7 @@ digraph.addEdge(edge);
 
 const dot = toDot(digraph);
 console.log(dot);
-/* 输出:
+/* Output:
 digraph "G" {
   label = "This is Custom Digraph";
   "node_A" [
@@ -102,15 +102,15 @@ const kit = createModelKit({
 });
 
 const g = kit.createDigraph();
-const a = kit.createNode('A'); // MyCustomNode 的实例
-const b = kit.createNode('B'); // MyCustomNode 的实例
+const a = kit.createNode('A'); // Instance of MyCustomNode
+const b = kit.createNode('B'); // Instance of MyCustomNode
 g.addNode(a);
 g.addNode(b);
-g.addEdge(kit.createEdge([a, b])); // MyCustomEdge 的实例
+g.addEdge(kit.createEdge([a, b])); // Instance of MyCustomEdge
 
 const dot = toDot(g);
 console.log(dot);
-/* 输出:
+/* Output:
 digraph {
   "node_A" [
     label = "This is Custom Node A";
@@ -125,74 +125,169 @@ digraph {
 */
 ```
 
+### 带类型的自定义类
+
+模型套件的类还决定套件和 DOT DSL 所创建内容的类型，在嵌套的子图中也是如此：
+
+```typescript
+import { modelOf, Node, withModelKit } from 'ts-graphviz';
+
+class MyNode extends Node {
+  get shout(): string {
+    return this.id.toUpperCase();
+  }
+}
+
+const { digraph } = withModelKit({ Node: MyNode });
+
+digraph((g) => {
+  modelOf(g.node('a')).shout; // 'A' (the model is typed MyNode)
+  g.subgraph('s', (s) => {
+    modelOf(s.node('b')).shout; // 'B' (MyNode in subgraphs too)
+  });
+});
+```
+
+`createModelKit`、`withModelKit`、`createModelFactories`，以及带 `convert.models` 的 `fromDot` / `fromDotAll`，都会根据给出的类推断类型；未指定的类保持基础类型，子图使用相同的类。图所保存的内容（`getNodes`、`getEdges` 等）具有模型接口（`NodeModel` 等）的类型：要使用您的类的成员，请用 `instanceof` 检查。
+
+### 模式的自定义类
+
+使用模式时（参见[添加自定义属性](#添加自定义属性)），套件的类就是该模式的模型的类：类以模式作为类型参数继承核心类，而属于另一个模式或不属于任何模式的类是类型错误。
+
+```typescript
+import { attr, defineSchema, modelOf, Node, withModelKit } from 'ts-graphviz';
+
+const schema = defineSchema({ node: { tier: attr<'core' | 'edge'>() } });
+
+class TieredNode extends Node<typeof schema> {
+  isCore(): boolean {
+    return this.getAttribute('tier') === 'core';
+  }
+}
+
+const { digraph } = withModelKit({ schema, Node: TieredNode });
+digraph((g) => {
+  const a = g.node('a', { tier: 'core' });
+  modelOf(a).isCore(); // true
+});
+```
+
+不继承核心类而是自己实现模型接口的类，要声明它所属的模式：`declare readonly '~schema'?: typeof schema;`（仅用于类型的成员，运行时从不设置），或者在构建不接受 `declare` 字段的情况下，声明一个与类同名、继承 `HasSchema<typeof schema>` 的接口。没有它，其模型的 DSL 会按没有模式的情况确定类型。
+
+### 保持在原位的默认属性语句
+
+在 DOT 中，默认属性语句只对其后的内容生效：
+
+```dot
+digraph {
+  node [color=red];
+  a;                  // red
+  node [color=blue];
+  b;                  // blue
+}
+```
+
+模型类把每条默认属性语句保留在它书写的位置，因此用 `fromDot` 读取的图或手工构建的图，都会按 DOT 的含义渲染。`addAttributeList(kind, attributes)` 添加一条默认属性语句并返回其列表，保留它即可在之后修改这些默认值（DSL 的 `g.node({ ... })` 返回它的 DSL）：
+
+```typescript
+import { Digraph, fromDot, Node, toDot } from 'ts-graphviz';
+
+const source = `digraph {
+  node [color=red];
+  a;
+  node [color=blue];
+  b;
+}`;
+
+const g = fromDot(source); // a red, b blue
+
+const h = new Digraph();
+h.addNode(new Node('a'));
+const defaults = h.addAttributeList('Node', { color: 'blue' }); // applies to what follows
+h.addNode(new Node('b'));
+defaults.setAttribute('color', 'green');
+console.log(toDot(h));
+```
+
+3.x 的类为每个图保存一组默认值（`attributes.node`、`attributes.edge`、`attributes.graph`），并写在最前面，因此最后的值对每个节点都生效。它们作为 `legacyModels`（`LegacyGraph`、`LegacyDigraph`、`LegacySubgraph`）保留下来，已弃用，直到 v5；`ts-graphviz/legacy` 是使用它们的相同 API：`fromDot(source, { convert: { models: legacyModels } })`、用于手工构建的 `createModelKit(legacyModels)`，或 `import { digraph } from 'ts-graphviz/legacy'`。`attributes` 也已弃用：请改写默认属性语句。
+
 ## 扩展类型系统
 
 使用 `ts-graphviz`，您可以扩展库的类型系统，以定制图形可视化解决方案。当您需要指定自定义图形布局、输出格式，或添加默认不支持的自定义属性时，这非常有用。
 
-### 使用 `$` 符号进行自定义
+### 自定义类型
 
-为了允许自定义，旨在扩展的类型以 `$` 符号命名。如果您需要扩展以下未列出的类型定义，请检查源代码以查看是否可以使用 `$...` 进行扩展。如果不能，请创建一个问题或拉取请求。
+自定义的属性和值类型，以及 Graphviz 插件添加的布局引擎和输出格式，都列在模式（`defineSchema`）中：属性为一个套件的模型提供类型，格式和布局为传入该模式的适配器调用提供类型。整个程序的类型不会改变：类型不会通过声明合并（`declare module '@ts-graphviz/common'`）被扩展。
 
 ### 用例
 
 #### 指定自定义图形布局和输出格式
 
-您可以通过扩展 `@ts-graphviz/adapter` 中的类型来指定自定义布局算法和输出格式。如下所示：
+Graphviz 插件添加的布局引擎和输出格式，连同名称（`values.extend('mp4')`）列在模式的 `types.layout` 和 `types.format` 中，并将该模式传给适配器的 `schema` 选项。模式与 `dotCommand` 一样是受信任的配置：在代码中定义，切勿从最终用户的输入构造。`isFormat` / `isLayout` 只对文档中列出的名称返回 true：用它们检查来自请求的 `format` 或 `layout`，使请求无法选择插件的格式或布局。
 
 ```typescript
 import { toBlob } from '@ts-graphviz/adapter';
+import { defineSchema, values } from '@ts-graphviz/common';
 
-// 列出 Graphviz 插件为这次调用添加的名称：它们在运行时会被接受，
-// 并且仅在这次调用中放宽 `format` 和 `layout` 的类型。全局不会有任何改变，
-// `isFormat` / `isLayout` 仍然只对文档中列出的名称返回 true。
+// Name the layout engines and output formats your Graphviz plugins add in a
+// schema: given as `schema`, they are accepted at run time and widen the
+// types of `layout` and `format` for that call only. Nothing is changed
+// globally, and `isFormat` / `isLayout` still answer for the documented
+// names only.
+const schema = defineSchema({
+  types: {
+    layout: values.extend('my-custom-algorithm'),
+    format: values.extend('mp4'),
+  },
+});
 const video = await toBlob('digraph { a -> b }', {
-  customLayouts: ['my-custom-algorithm'],
-  customFormats: ['mp4'],
+  schema,
   layout: 'my-custom-algorithm',
   format: 'mp4',
-  // sanitize 会拒绝它未检查过的格式，因此关闭它
+  // sanitize refuses formats it has not checked
   sanitize: false,
 });
 ```
 
 #### 添加自定义属性
 
-您可以通过扩展 `@ts-graphviz/common` 中的类型来添加自定义属性：
+模式列出套件的模型在内置之外（或代替内置）接受的属性和值类型：
 
 ```typescript
-import { $keywords } from '@ts-graphviz/common';
-import { digraph, toDot, attribute as _ } from 'ts-graphviz';
+import { attr, defineSchema, toDot, values, withModelKit } from 'ts-graphviz';
 
-// 1. 声明 '@ts-graphviz/common' 模块。
-declare module '@ts-graphviz/common' {
-  export namespace GraphAttributeKey {
-    // 2. 在 GraphAttributeKey 命名空间中定义 $values 接口。
-    // 3. 使用自定义属性的名称扩展 $keywords。
-    export interface $values extends $keywords<'hoge'> {}
-  }
+// The attributes and value types your graphs take beyond the built-in ones.
+const schema = defineSchema({
+  graph: { hoge: attr<string>() }, // a new attribute
+  node: {
+    'data-id': attr<number>(),
+    label: attr.override<number>(), // a number instead of the built-in type
+  },
+  types: { style: values.extend('sketchy') }, // every style attribute
+});
 
-  export namespace Attribute {
-    // 4. 在 Attribute 命名空间中定义 $keys 接口。
-    // 5. 使用自定义属性的名称扩展 $keywords。
-    export interface $keys extends $keywords<'hoge'> {}
-
-    // 6. 在 Attribute 命名空间中定义 $types 接口。
-    // 7. 指定自定义属性的类型。
-    export interface $types {
-      hoge: string;
-    }
-  }
-}
-
-// 现在您可以使用自定义属性。
+const { digraph } = withModelKit({ schema });
 console.log(
   toDot(
     digraph((g) => {
-      g[_.hoge] = 'fuga';
+      g.hoge = 'fuga';
+      g.node('a', { 'data-id': 1, label: 2, style: 'sketchy' });
     }),
   ),
 );
 ```
+
+- `attr<T>()` 添加属性；`attr.extend<T>()`（内置类型或 `T`）和 `attr.override<T>()`（用 `T` 代替）修改内置属性。每个条目都给出其类型，并且总是明确说明适用哪一种：对内置属性使用 `attr<T>()` 是类型错误。
+- `types` 通过 `values.extend<T>()` 或 `values.override<T>()` 修改值类型（`color`、`style`、`shape`、`arrowType` 等），从而修改使用该类型的所有属性。以参数给出的名称（`values.extend('sketchy')`）在运行时也存在，会传给 `sanitize` 和适配器；类型参数（`values.extend<'sketchy'>()`）只提供类型。添加的名称必须是渲染目标输出能理解的。Graphviz 会把不认识的样式作为过程调用写入 PostScript 输出，它可以由 `dot -l` 加载的 PostScript 库定义；SVG 输出会发出警告并忽略它。
+- 种类为 `graph`、`subgraph`、`cluster`、`node` 和 `edge`。
+- 只有该套件的模型使用模式进行类型检查：`withModelKit({ schema })`、`createModelKit({ schema, Node: MyNode })`（配合 `class MyNode extends Node<typeof schema> {}`）以及 `fromDot(dot, { convert: { models: { schema } } })`。其他图（例如某个库的图）不受影响。
+
+### 扩展与安全
+
+模式为您的扩展提供类型；它在运行时给出的名称（`values.extend('sketchy')`）也会到达适配器和 `sanitize`。扩展由应用程序负责，当 DOT 来自不受信任的一方时，有两点需要注意（参见[安全模型](../11-advanced-topics/06-security-model.md)的 SM-5 和 SM-7）：
+
+- 适配器默认运行的 `sanitize` 接受模式（适配器会传入它的 `schema` 选项）。使用 `policy: 'strict'` 时，模式的属性在模式赋予它们的那种对象上被接受，在其他地方被拒绝，而读取文件的属性无论模式怎么说都会被拒绝；模式给出的样式名称是已知样式。`sanitize` 尚未检查过的输出格式（包括插件的格式）在它开启时会被拒绝；只有当 DOT 是您自己的时才传入 `sanitize: false`。
+- 自定义属性会像其他属性一样传给 Graphviz。在其中渲染不受信任的值之前，请确认读取该属性的 Graphviz 插件不会读取文件，也不会未经转义地写出它的值。
 
 ---
 
@@ -245,3 +340,4 @@ console.log(
 
 - 使用面向对象的 API 对图形元素进行细粒度控制。
 - 扩展类以实现自定义行为或属性。
+

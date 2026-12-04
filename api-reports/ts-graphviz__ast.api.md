@@ -38,11 +38,11 @@ export type ASTToModel<T> = T extends {
   type: infer U;
 } ? ModelOf<U> : never;
 
-export interface AttributeASTNode<T extends AttributeKey = AttributeKey> extends ASTBaseNode, AttributeASTProperties<T> {
+export interface AttributeASTNode<T extends string = string> extends ASTBaseNode, AttributeASTProperties<T> {
   type: "Attribute";
 }
 
-export interface AttributeASTProperties<T extends AttributeKey = AttributeKey> extends ASTCommonProperties {
+export interface AttributeASTProperties<T extends string = string> extends ASTCommonProperties {
   key: LiteralASTNode<T>;
   value: LiteralASTNode;
 }
@@ -210,7 +210,7 @@ export type LiteralKind = "bare" | "quoted" | "html";
 type ModelOf<T> = T extends "Dot" ? DotModel : T extends "Graph" ? RootGraphModel : T extends "Edge" ? EdgeModel : T extends "Node" ? NodeModel : T extends "Subgraph" ? SubgraphModel : never;
 export { ModelOf as ModelOf };
 
-export type ModelToAST<T> = T extends DotObjectModel<infer U> ? U extends "Dot" ? DotASTNode : U extends "Graph" ? GraphASTNode : U extends "AttributeList" ? AttributeListASTNode : U extends "Edge" ? EdgeASTNode : U extends "Node" ? NodeASTNode : U extends "Subgraph" ? SubgraphASTNode : never : never;
+export type ModelToAST<T> = T extends DotObjectModel<infer U> ? U extends "Dot" ? DotASTNode : U extends "Graph" ? GraphASTNode : U extends "AttributeList" ? AttributeListASTNode : U extends "AttributeAssignment" ? AttributeASTNode : U extends "Edge" ? EdgeASTNode : U extends "Node" ? NodeASTNode : U extends "Subgraph" ? SubgraphASTNode : never : never;
 
 export interface NodeASTNode extends ASTBaseParentNode<AttributeASTNode | CommentASTNode>, NodeASTProperties {
   type: "Node";
@@ -287,6 +287,7 @@ export type Rule = "Dot" | "Graph" | "Subgraph" | "Node" | "Edge" | "AttributeLi
 export interface SanitizeOptions extends CommonParseOptions {
   format?: string;
   policy?: "default" | "strict";
+  schema?: Schema | undefined;
 }
 
 export type StatementASTNode = GraphASTNode | CommentASTNode;

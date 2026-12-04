@@ -718,62 +718,59 @@ With ts-graphviz, you can extend the library's type system to customize graph vi
 
 #### Use Case: Adding Custom Attributes
 
-> **Note** To allow for customization, types are named with the `$` symbol.
->
-> If you want to extend a type definition in cases not listed below, check the source code to see if you can extend it with `$...`.
->
-> If not, please create an issue or pull request.
+A schema lists the attributes and value types the models of one kit take beyond (or instead of) the built-in ones. Nothing changes for the rest of the program.
 
 ```ts
-import { $keywords } from '@ts-graphviz/common';
-import { digraph, toDot, attribute as _ } from 'ts-graphviz';
+import { attr, defineSchema, toDot, values, withModelKit } from 'ts-graphviz';
 
-// 1. Declare the '@ts-graphviz/common' module.
-declare module '@ts-graphviz/common' {
-  export namespace GraphAttributeKey {
-    // 2. Define the $values interface in the GraphAttributeKey namespace.
-    // 3. Inherit from $keywords<'hoge'> and specify the name of the new attribute in <...>.
-    export interface $values extends $keywords<'hoge'> {}
-  }
+// The attributes and value types your graphs take beyond the built-in ones.
+const schema = defineSchema({
+  graph: { hoge: attr<string>() }, // a new attribute
+  node: {
+    'data-id': attr<number>(),
+    label: attr.override<number>(), // a number instead of the built-in type
+  },
+  types: { style: values.extend('sketchy') }, // every style attribute
+});
 
-  export namespace Attribute {
-    // 4. Define the $keys interface in the Attribute namespace.
-    // 5. Inherit from $keywords<'hoge'> and specify the name of the new attribute in <...>.
-    export interface $keys extends $keywords<'hoge'> {}
-
-    // 6. Define the $types interface in the Attribute namespace.
-    // 7. Specify the new attribute in the key and define its corresponding value in the value.
-    export interface $types {
-      hoge: string;
-    }
-  }
-}
-
+const { digraph } = withModelKit({ schema });
 console.log(
   toDot(
     digraph((g) => {
-      g[_.hoge] = 'fuga';
+      g.hoge = 'fuga';
+      g.node('a', { 'data-id': 1, label: 2, style: 'sketchy' });
     }),
   ),
 );
 // digraph {
 //   hoge = "fuga";
+//   "a" [
+//     "data-id" = 1;
+//     label = 2;
+//     style = "sketchy";
+//   ];
 // }
 ```
 
-This changes the types everywhere in your program. To type the attributes of one set of models only, the model types and classes take a `Schema` type parameter instead (`class MyNode extends Node<MySchema> {}`).
+`attr<T>()` adds an attribute, `attr.extend<T>()` / `attr.override<T>()` change a built-in one, and `types` changes a value type with `values.extend<T>()` / `values.override<T>()`. Names given as arguments (`values.extend('sketchy')`) are also there at run time, for `sanitize` and the adapter; a type argument (`values.extend<'sketchy'>()`) types them only. A name you add must be one the output you render to understands (Graphviz writes an unknown style into PostScript output as a procedure call, which a library loaded with `dot -l` can define; SVG output ignores it with a warning). `createModelKit({ schema, Node: MyNode })` and `fromDot(dot, { convert: { models: { schema } } })` take the schema too.
 
 #### Use Case: Specifying Custom Graph Layout and Output Formats
 
-Layout engines and output formats that a Graphviz plugin adds need no type extension. Name them for one call with the `customLayouts` and `customFormats` options of `toBlob`; they widen the types of `layout` and `format` for that call only.
+Layout engines and output formats that a Graphviz plugin adds are named in a schema, with their names, and the schema is given to `toBlob`; they widen the types of `layout` and `format` for that call only.
 
 ```ts
+import { defineSchema, values } from 'ts-graphviz';
 import { toBlob } from 'ts-graphviz/adapter';
 
 // 'my-custom-algorithm' and 'mp4' stand for the names your plugin adds.
+const schema = defineSchema({
+  types: {
+    layout: values.extend('my-custom-algorithm'),
+    format: values.extend('mp4'),
+  },
+});
 const video = await toBlob('digraph { a -> b }', {
-  customLayouts: ['my-custom-algorithm'],
-  customFormats: ['mp4'],
+  schema,
   layout: 'my-custom-algorithm',
   format: 'mp4',
   // sanitize refuses formats it has not checked
@@ -781,7 +778,7 @@ const video = await toBlob('digraph { a -> b }', {
 });
 ```
 
-These names are trusted configuration: define them in your code, never from end-user input.
+A schema is trusted configuration: define it in your code, never from end-user input.
 
 ## Deep dive 🏊‍♂️
 

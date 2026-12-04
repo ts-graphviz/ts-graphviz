@@ -144,12 +144,29 @@ export type SchemaAttributeKey<
 /**
  * The built-in keys among `T` that keep their built-in type: those the
  * attribute types `E` of a schema do not change. Without `E`, this is `T`.
+ *
+ * It is `Exclude<T, keyof E>`, written so that the checker does not take it
+ * for one: where the schema is a type parameter, `keyof E` is a union of one
+ * deferred type per attribute, and the checker simplifies an `Exclude` it
+ * cannot resolve by intersecting each key of `T` with each of them.
+ *
+ * It differs from `Exclude` for `any` keys: with attribute types `E` that
+ * have keys, `BuiltInAttributeKey<any, E>` is `never` where `Exclude` gives
+ * `any`, so `AttributesObject<any, E>` and `AttributeTuple<any, E>` take
+ * only the keys of `E`. Without `E` it is still `any`.
  * @group Models
  */
 export type BuiltInAttributeKey<
   T extends AttributeKey,
   E extends object = Record<never, never>,
-> = Exclude<T, keyof E>;
+> = [keyof E] extends [never] ? T : ExcludeKey<T, keyof E>;
+
+/** `Exclude<T, U>`, in a form the checker does not simplify. */
+type ExcludeKey<T, U> = T extends unknown
+  ? [T] extends [U]
+    ? never
+    : T
+  : never;
 
 /**
  * The value type of the attribute `K` among the attribute types `E` that a
@@ -387,6 +404,7 @@ type AsClusterSubgraphAttributesObject<S extends Schema> = AttributesObject<
  */
 export type DotObjectType =
   | 'AttributeList'
+  | 'AttributeAssignment'
   | 'Node'
   | 'Edge'
   | 'Subgraph'
@@ -404,6 +422,28 @@ export interface DotObjectModel<T extends DotObjectType = DotObjectType> {
    * The type of the DotObjectType.
    */
   $$type: T;
+}
+
+/**
+ * The schema of a model, for the types: `'~schema'` is never set at run
+ * time. It names the schema in one place, so that the schema of a model
+ * (as the DOT DSL reads it) is found without comparing the whole model, and
+ * a model of one schema is not one of another (unless that schema's type
+ * is assignable to the other's), whichever attributes they share.
+ *
+ * The core classes have it. A class that implements a model interface
+ * itself, instead of extending a core class, declares it too
+ * (`declare readonly '~schema'?: S;`, or an interface of the class's name
+ * that extends `HasSchema<S>` where the build does not take `declare`
+ * fields): without it, the DSL of the class's models is typed as without a
+ * schema.
+ *
+ * @typeParam S - The schema of the model.
+ * @group Models
+ */
+export interface HasSchema<S extends Schema = EmptySchema> {
+  /** Type only: never present at run time. */
+  readonly '~schema'?: S;
 }
 
 /**
@@ -587,7 +627,8 @@ export type GraphStatementModel =
   | NodeModel
   | EdgeModel
   | SubgraphModel
-  | AttributeListModel;
+  | AttributeListModel
+  | AttributeAssignmentModel;
 
 export interface AttributeListModel<
   K extends AttributeListKind = AttributeListKind,
@@ -598,6 +639,34 @@ export interface AttributeListModel<
     HasComments,
     DotObjectModel<'AttributeList'> {
   $$kind: K;
+}
+
+/**
+ * A graph attribute assignment in a graph's body (`color=blue;` in DOT),
+ * where it is written. Graphviz reads it as `graph [color=blue]`: it sets
+ * the graph's attribute, and the default of the subgraphs that follow it,
+ * so a later one overrides it.
+ *
+ * Added with {@link GraphBaseModel.addAttributeAssignment}, it is one of
+ * the graph's {@link GraphBaseModel.statements}.
+ *
+ * @typeParam K - The attribute key.
+ * @typeParam V - The type of the value.
+ * @group Models
+ */
+export interface AttributeAssignmentModel<
+  K extends string = string,
+  V extends DotValue = DotValue,
+> extends HasComments,
+    DotObjectModel<'AttributeAssignment'> {
+  /** The attribute's name. */
+  readonly key: K;
+  /**
+   * The attribute's value. Setting it changes the assignment where it is;
+   * `null` or `undefined` throws a `TypeError` with code
+   * `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`.
+   */
+  value: V;
 }
 
 /**
@@ -619,7 +688,8 @@ export interface Port {
  * @group Models
  */
 export interface NodeModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments,
     Attributes<NodeAttributeKey, SchemaAttributeTypes<S, 'node'>>,
     HasAttributes<NodeAttributeKey, SchemaAttributeTypes<S, 'node'>>,
@@ -639,7 +709,8 @@ export interface NodeModel<S extends Schema = EmptySchema>
  * @group Models
  */
 export interface EdgeModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments,
     Attributes<EdgeAttributeKey, SchemaAttributeTypes<S, 'edge'>>,
     HasAttributes<EdgeAttributeKey, SchemaAttributeTypes<S, 'edge'>>,
@@ -765,7 +836,8 @@ export interface GraphBaseModel<
   T extends DotObjectType = DotObjectType,
   K extends AttributeKey = AttributeKey,
   S extends Schema = EmptySchema,
-> extends HasComment,
+> extends HasSchema<S>,
+    HasComment,
     HasComments<CommentPosition>,
     Attributes<K, GraphSchemaAttributeTypes<T, S>>,
     DotObjectModel<T> {
@@ -782,17 +854,31 @@ export interface GraphBaseModel<
    */
   readonly attributes: Readonly<GraphCommonAttributes<S>>;
   /**
+   * Whether the graph's attributes are its graph attribute assignments
+   * (`key = value;` among its statements) instead of a table of its own.
+   * Then the attribute methods read and write those statements, and
+   * `fromModel` writes no attributes apart. `false` for the deprecated
+   * classes of `legacyModels`.
+   *
+   * It is read while the graph is constructed, so a class implements it as
+   * a getter that returns a constant value: a class field assigned after
+   * `super()` is too late for the constructor's attributes.
+   */
+  readonly attributesInStatements: boolean;
+  /**
    * The graph's contents in the order they were added: nodes, edges and
-   * subgraphs, and the default attribute statements added after them,
-   * which `toDot` writes in this order (after the graph's attributes and
-   * leading default attribute lists). The deprecated classes of
-   * `legacyModels` never put an {@link AttributeListModel} here.
+   * subgraphs, attribute assignments, and the default attribute statements
+   * added after them, which `toDot` writes in this order (after the leading
+   * default attribute lists). The deprecated classes of `legacyModels`
+   * write their attributes before those lists, and never put an
+   * {@link AttributeListModel} here.
    */
   readonly statements: ReadonlyArray<
     | NodeModel<S>
     | EdgeModel<S>
     | SubgraphModel<S>
     | StatementAttributeListModel<S>
+    | AttributeAssignmentModel
   >;
 
   /**
@@ -836,6 +922,42 @@ export interface GraphBaseModel<
     attributes: AttributeListAttributes<S>,
   ): StatementAttributeListModel<S>;
   /**
+   * Add a graph attribute assignment (`color=blue;` in DOT) as the graph's
+   * last statement, and return it. Graphviz reads it as `graph [...]` with
+   * that one attribute, where it is written: a later assignment or
+   * `graph [...]` overrides it, and it is the default of the subgraphs that
+   * follow it. A graph's attributes are these assignments:
+   * `getAttribute(key)` gives the value of the last one of `key`. The
+   * deprecated classes of `legacyModels` (`@ts-graphviz/core`) keep a
+   * table of their own instead, which does not read them.
+   *
+   * A key that is not a string, or a `null` or `undefined` value, throws a
+   * `TypeError` with code `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`.
+   */
+  addAttributeAssignment<
+    A extends BuiltInAttributeKey<K, GraphSchemaAttributeTypes<T, S>>,
+  >(key: A, value: Attribute<A>): AttributeAssignmentModel<A, Attribute<A>>;
+  /** An assignment of an attribute that the schema adds or changes. */
+  addAttributeAssignment<
+    A extends keyof GraphSchemaAttributeTypes<T, S> & string,
+  >(
+    key: A,
+    value: SchemaAttribute<GraphSchemaAttributeTypes<T, S>, A>,
+  ): AttributeAssignmentModel<
+    A,
+    SchemaAttribute<GraphSchemaAttributeTypes<T, S>, A>
+  >;
+  /** An assignment, in code generic over the schema. */
+  addAttributeAssignment<
+    A extends SchemaAttributeKey<K, GraphSchemaAttributeTypes<T, S>>,
+  >(
+    key: A,
+    value: AttributeOf<A, GraphSchemaAttributeTypes<T, S>>,
+  ): AttributeAssignmentModel<
+    A,
+    AttributeOf<A, GraphSchemaAttributeTypes<T, S>>
+  >;
+  /**
    * Check if the Node exists in the graph.
    */
   existNode(nodeId: string): boolean;
@@ -860,6 +982,18 @@ export interface GraphBaseModel<
    * Remove Subgraph from the graph.
    */
   removeSubgraph(subgraph: SubgraphModel<S>): void;
+  /** Remove a graph attribute assignment from the graph. */
+  removeAttributeAssignment(assignment: AttributeAssignmentModel): void;
+  /**
+   * Remove a default attribute statement that
+   * {@link GraphBaseModel.addAttributeList} returned. One in
+   * {@link GraphBaseModel.statements} is taken out; a leading one (which
+   * every graph has, and the deprecated classes of `legacyModels` return
+   * for each) loses its attributes and comments, so it writes nothing:
+   * those of every statement merged into it. Anything else is left as it
+   * is.
+   */
+  removeAttributeList(list: StatementAttributeListModel<S>): void;
   /**
    * The subgraphs in the graph, in the order they were added; a new array
    * each time. As in DOT, a subgraph may be declared more than once.
@@ -924,6 +1058,9 @@ export interface RootGraphModel<S extends Schema = EmptySchema>
    * This forbids the creation of multi-edges, i.e., there can be at most one edge with a given tail node and head node in the directed case.
    * For undirected graphs, there can be at most one edge connected to the same two nodes.
    * Subsequent edge statements using the same two nodes will identify the edge with the previously defined one and apply any attributes given in the edge statement.
+   *
+   * Set it when the graph is created: `{ strict: true }` after the
+   * attributes, or the `strict` factories of `ts-graphviz`.
    */
   strict: boolean;
 }
@@ -939,7 +1076,8 @@ export interface RootGraphModel<S extends Schema = EmptySchema>
  * @group Models
  */
 export interface DotModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments<'leading' | 'end'>,
     DotObjectModel<'Dot'> {
   /** Root graphs in the order they appear in the source. */
@@ -1037,6 +1175,20 @@ export interface DotConstructor<
 }
 
 /**
+ * The options of a root graph's constructor, after its id and attributes.
+ * @group Models
+ */
+export interface RootGraphOptions {
+  /** Whether the graph is strict ({@link RootGraphModel.strict}); `false` by default. */
+  strict?: boolean;
+}
+
+/**
+ * The arguments are read by position: an id, then the attributes, then the
+ * options, each of which may be left out. A call that fits none of the
+ * signatures, or options with other properties than these, throws a
+ * `TypeError` with code `TSG_ERR_INVALID_ARGUMENTS`.
+ *
  * @typeParam G - The model the constructor creates.
  * @typeParam S - The schema of the models; none by default.
  * @group Models
@@ -1045,10 +1197,26 @@ export interface RootGraphConstructor<
   G extends ReadonlyRootGraphModel = RootGraphModel,
   S extends Schema = EmptySchema,
 > {
-  new (id?: string, attributes?: GraphAttributesObject<S>): G;
-  new (id?: string, strict?: boolean, attributes?: GraphAttributesObject<S>): G;
-  new (strict?: boolean, attributes?: GraphAttributesObject<S>): G;
-  new (attributes?: GraphAttributesObject<S>): G;
+  new (
+    id?: string,
+    attributes?: GraphAttributesObject<S>,
+    options?: RootGraphOptions,
+  ): G;
+  new (attributes: GraphAttributesObject<S>, options?: RootGraphOptions): G;
+  /**
+   * @deprecated Pass `{ strict }` after the attributes:
+   * `(id, attributes, { strict })`. Removed in v5.
+   */
+  new (
+    id: string | undefined,
+    strict: boolean,
+    attributes?: GraphAttributesObject<S>,
+  ): G;
+  /**
+   * @deprecated Pass `{ strict }` after the attributes:
+   * `(attributes, { strict })`. Removed in v5.
+   */
+  new (strict: boolean, attributes?: GraphAttributesObject<S>): G;
 }
 
 /**
@@ -1102,4 +1270,5 @@ export type FilterableModel =
   | EdgeModel
   | SubgraphModel
   | RootGraphModel
-  | AttributeListModel;
+  | AttributeListModel
+  | AttributeAssignmentModel;

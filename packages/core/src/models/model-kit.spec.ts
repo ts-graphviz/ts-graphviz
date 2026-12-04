@@ -1,3 +1,4 @@
+import { attr, defineSchema } from '@ts-graphviz/common';
 import { describe, expect, it } from 'vitest';
 import { Digraph } from './Digraph.js';
 import { Dot } from './Dot.js';
@@ -31,6 +32,19 @@ describe('defaultModelKit', () => {
     expect(defaultModelKit.createNode('a')).not.toBeInstanceOf(MyNode);
   });
 
+  it('creates models without the type-only schema property', () => {
+    const kit = defaultModelKit;
+    for (const model of [
+      kit.createDigraph('G'),
+      kit.createSubgraph('s'),
+      kit.createNode('a'),
+      kit.createEdge(['a', 'b']),
+      new Dot(),
+    ]) {
+      expect('~schema' in model).toBe(false);
+    }
+  });
+
   it('creates the core models', () => {
     expect(defaultModelKit.createDigraph('G')).toBeInstanceOf(Digraph);
     expect(defaultModelKit.createGraph('G')).toBeInstanceOf(Graph);
@@ -61,6 +75,38 @@ describe('createModelKit', { tags: ['SM-5'] }, () => {
     expect(createModelKit({ Node: MyNode })).not.toBe(defaultModelKit);
   });
 
+  it('has the schema it is given, checked and frozen', () => {
+    const schema = defineSchema({ node: { 'data-id': attr<number>() } });
+    const kit = createModelKit({ schema });
+    expect(kit).not.toBe(defaultModelKit);
+    expect(kit.schema).toBe(schema);
+    expect(kit.Node).toBe(Node);
+    expect(kit.createNode('a', { 'data-id': 1 }).getAttribute('data-id')).toBe(
+      1,
+    );
+    // A schema not made by defineSchema is checked as it does.
+    const plain = { node: { 'data-id': attr<number>() } };
+    expect(createModelKit({ schema: plain }).schema).toEqual(plain);
+    expect(Object.isFrozen(createModelKit({ schema: plain }).schema)).toBe(
+      true,
+    );
+    expect(() => createModelKit({ schema: { nodes: {} } as never })).toThrow(
+      expect.objectContaining({ code: 'TSG_ERR_INVALID_SCHEMA' }),
+    );
+    // Taken with the classes of another kit.
+    expect(createModelKit({ ...kit }).schema).toBe(schema);
+  });
+
+  it('has the empty schema without one', () => {
+    expect(defaultModelKit.schema).toEqual({});
+    expect(Object.isFrozen(defaultModelKit.schema)).toBe(true);
+    expect(createModelKit({ schema: {} })).toBe(defaultModelKit);
+    class MyNode extends Node {}
+    expect(createModelKit({ Node: MyNode }).schema).toBe(
+      defaultModelKit.schema,
+    );
+  });
+
   it('takes own properties only', () => {
     class MyNode extends Node {}
     const kit = createModelKit(Object.create({ Node: MyNode }));
@@ -80,7 +126,7 @@ describe('createModelKit', { tags: ['SM-5'] }, () => {
 
   it('creates root graphs with the arguments of their constructors', () => {
     const kit = createModelKit();
-    const g = kit.createDigraph('G', true, { label: 'x' });
+    const g = kit.createDigraph('G', { label: 'x' }, { strict: true });
     expect(g.id).toBe('G');
     expect(g.directed).toBe(true);
     expect(g.strict).toBe(true);
