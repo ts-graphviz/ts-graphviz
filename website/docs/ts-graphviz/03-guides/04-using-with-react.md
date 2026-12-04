@@ -315,7 +315,7 @@ const dot = await fromElement(
 console.log(toDot(dot));
 ```
 
-JSX cannot type a component from the root it is rendered in, so the types come from the kit given to `createComponents`, and what is created from the `models` of the root: give both the same schema and classes.
+JSX cannot type a component from the root it is rendered in, so the types come from the kit given to `createComponents`, and what is created from the `models` of the root: give both the same schema and classes. The kit itself can be given as `models` (`{ models: kit }`); a kit with classes of your own is given so, as `{ models: { schema } }` creates the default classes.
 
 ## Rendering to an image {#rendering-to-an-image}
 

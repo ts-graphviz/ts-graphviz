@@ -25,6 +25,7 @@ import {
   Digraph as DigraphModel,
   defaultModelKit,
   defineSchema,
+  Edge as EdgeClass,
   isNodeModel,
   Node as NodeClass,
 } from 'ts-graphviz';
@@ -191,10 +192,71 @@ describe('createComponents', () => {
     <K.Digraph
       ref={(g) => {
         if (g instanceof MyDigraph) g.tag();
+        // The class is one of what the ref gives, not only narrowed to.
+        expectTypeOf<Extract<typeof g, MyDigraph>>().toEqualTypeOf<MyDigraph>();
       }}
     />;
     const ref = { current: null } as { current: GraphBaseModel | null };
     <Digraph ref={ref} />;
+  });
+
+  it('gives the edge of the class of the kit to a ref', () => {
+    class MyEdge extends EdgeClass<typeof schema> {
+      extra(): number {
+        return this.targets.length;
+      }
+    }
+    const K = createComponents(createModelKit({ schema, Edge: MyEdge }));
+    <K.Edge
+      targets={['a', 'b']}
+      ref={(e) => {
+        expectTypeOf(e).toEqualTypeOf<MyEdge | null>();
+      }}
+    />;
+  });
+
+  it('types the root graphs and the default attributes with the schema', () => {
+    const graphSchema = defineSchema({
+      graph: { owner: attr<'core' | 'infra'>() },
+      node: { tier: attr<'core' | 'edge'>() },
+      edge: { lane: attr<number>() },
+    });
+    const K = createComponents(createModelKit({ schema: graphSchema }));
+    <K.Digraph owner="core" node={{ tier: 'core' }} edge={{ lane: 1 }} />;
+    <K.Graph owner="infra" />;
+    // @ts-expect-error not a value of the schema's graph attribute
+    <K.Digraph owner="other" />;
+    // @ts-expect-error not a value of the schema's graph attribute
+    <K.Graph owner="other" />;
+    // @ts-expect-error not a value of the schema's node attribute
+    <K.Digraph node={{ tier: 'other' }} />;
+    // @ts-expect-error not a value of the schema's edge attribute
+    <K.Digraph edge={{ lane: 'left' }} />;
+    // @ts-expect-error without the kit, not an attribute of graphs
+    <Digraph owner="core" />;
+    // @ts-expect-error without the kit, not an attribute of nodes
+    <Digraph node={{ tier: 'core' }} />;
+  });
+
+  it('types the other labels with the schema where it changes them', () => {
+    const labelSchema = defineSchema({
+      graph: { label: attr.override<number>() },
+      node: { xlabel: attr.override<number>() },
+      edge: { label: attr.override<number>() },
+    });
+    const K = createComponents(createModelKit({ schema: labelSchema }));
+    <K.Digraph label={1} />;
+    // @ts-expect-error the schema makes a root graph's label a number
+    <K.Digraph label="G" />;
+    <K.Node id="a" xlabel={1} />;
+    // @ts-expect-error the schema makes a node's xlabel a number
+    <K.Node id="a" xlabel="x" />;
+    <K.Edge targets={['a', 'b']} label={1} />;
+    // @ts-expect-error the schema makes an edge's label a number
+    <K.Edge targets={['a', 'b']} label="x" />;
+    <Digraph label="G" />;
+    <Node id="a" xlabel="x" />;
+    <Edge targets={['a', 'b']} label="x" />;
   });
 
   it('keeps the default components as they were', () => {
@@ -206,5 +268,9 @@ describe('createComponents', () => {
   it('takes a schema in createRoot and fromElement', () => {
     createRoot({ models: { schema } });
     fromElement(<C.Digraph />, { models: { schema } });
+    // The kit itself, with its classes
+    const kit = createModelKit({ schema });
+    createRoot({ models: kit });
+    fromElement(<C.Digraph />, { models: kit });
   });
 });

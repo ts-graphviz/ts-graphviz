@@ -1,6 +1,8 @@
 ---
 "@ts-graphviz/common": major
+"@ts-graphviz/core": major
 "@ts-graphviz/ast": major
+"@ts-graphviz/react": minor
 "ts-graphviz": major
 ---
 
@@ -11,6 +13,7 @@ The `$` interfaces that `declare module '@ts-graphviz/common'` extended are remo
 - The attribute keys (`EdgeAttributeKey`, …), `Attribute.keys`, `Attribute.types`, `AttributeValueTypeNames`, `ValueTypes`, `AttributeValueTypes` and `SchemaKindAttributeKeys` are type aliases now, and the value enumerations (`Compass`, `RankType`, `DirType`, `ClusterMode`, …) plain unions: declaration merging cannot extend them.
 - The `.values` aliases (`EdgeAttributeKey.values`, `Compass.values`, `RankType.values`, …) are removed: use the type itself. The members that name parts of a type stay: `ArrowType.build`, `ArrowType.shape` (and the other `ArrowType` members), `Style.styleItem`, `Color.ColorName`, `StartType.style`.
 - `PackMode` no longer refers to the misspelt `PickMode` namespace, which is removed.
+- `@ts-graphviz/core` and `@ts-graphviz/react` (breaking): the model classes and the props of the components took the augmented keys and types, and no longer do. The models of a kit with the schema (`createModelKit({ schema })`) and the components of `createComponents(kit)` take them.
 - `AttributeASTNode` and `AttributeASTProperties` of `@ts-graphviz/ast` take any string as their key by default (`T extends string = string`), as DOT does; an attribute of a schema is one.
 
 A schema (`defineSchema` with `attr` and `values`) types the attributes and value types of the models of one kit:

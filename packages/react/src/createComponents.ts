@@ -42,7 +42,9 @@ export interface Components<M extends AnyModelTypes = ModelTypes> {
  * They are the components the package exports; what they create comes from
  * the kit of the root or conversion they are rendered in: give it the same
  * classes and schema (`createRoot({ models: { schema } })`,
- * `fromElement(element, { models: { schema } })`).
+ * `fromElement(element, { models: { schema } })`), or the kit itself
+ * (`{ models: kit }`): a kit with classes of your own is given so, as
+ * `{ models: { schema } }` creates the default classes.
  *
  * ```tsx
  * const schema = defineSchema({ node: { tier: attr<'core' | 'edge'>() } });

@@ -172,7 +172,7 @@ digraph((g) => {
 });
 ```
 
-A class that implements a model interface itself, instead of extending a core class, declares the schema it is of: `declare readonly '~schema'?: typeof schema;` (a type-only member, never set at run time).
+A class that implements a model interface itself, instead of extending a core class, declares the schema it is of: `declare readonly '~schema'?: typeof schema;` (a type-only member, never set at run time), or an interface of the class's name that extends `HasSchema<typeof schema>` where the build does not take `declare` fields. Without it, the DSL of its models is typed as without a schema.
 
 ### Default attribute statements in place
 

@@ -62,6 +62,12 @@ describe('the factories', () => {
       modelOf(legacy.withModelKit({ Digraph: undefined }).digraph()),
     ).toBeInstanceOf(LegacyDigraph);
   });
+
+  test('withModelKit gives the schema to the kit, which checks it', () => {
+    expect(() =>
+      legacy.withModelKit({ schema: { nodes: {} } as never }),
+    ).toThrow(expect.objectContaining({ code: 'TSG_ERR_INVALID_SCHEMA' }));
+  });
 });
 
 describe('a node or a subgraph declared again', () => {

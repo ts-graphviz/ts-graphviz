@@ -413,10 +413,12 @@ export interface DotObjectModel<T extends DotObjectType = DotObjectType> {
  * a model of one schema is not one of another (unless that schema's type
  * is assignable to the other's), whichever attributes they share.
  *
- * The core classes declare it. A class that implements a model interface
+ * The core classes have it. A class that implements a model interface
  * itself, instead of extending a core class, declares it too
- * (`declare readonly '~schema'?: S;`): without it, the DSL of the class's
- * models is typed as without a schema.
+ * (`declare readonly '~schema'?: S;`, or an interface of the class's name
+ * that extends `HasSchema<S>` where the build does not take `declare`
+ * fields): without it, the DSL of the class's models is typed as without a
+ * schema.
  *
  * @typeParam S - The schema of the model.
  * @group Models
