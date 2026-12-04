@@ -12,6 +12,36 @@ v4 は、3.x 系の API レビューの結果を反映したリリースです�
 
 `digraph()`、`graph()`、`strict.*`、`withModelKit().*` は、モデルの代わりにグラフの **DOT DSL** を返します。コールバックと、DSL からたどり着くものもすべて同じです。DSL は DOT の語彙だけを持ちます。文の `node`、`edge`、`subgraph`、`graph` はメソッドで、**属性はその名前のプロパティ**です。それ以外には `addComment`、ノードの `port`、`$$type` があります。**モデルのその他のメンバーはモデルにあり**、`modelOf(x)` でモデルを得られます。モデルはデータを持つだけです（`node()`、`edge()`、`subgraph()`、`graph()` はモデルのメソッドではなくなりました）。
 
+**グラフの属性名は DOT の文を書き込みます。** グラフやサブグラフの DSL では、`g.rankdir = 'LR'` は、DOT のその行と同じく、実行した位置に、実行するたびに `rankdir = "LR";` を書き込みます（グラフ属性の代入で、`statements` の中の `AttributeAssignmentModel` です。Graphviz では後の代入が前の代入を上書きします）。`g.rankdir` を読むか `delete g.rankdir` すると、コード `TSG_ERR_WRITE_ONLY_PROPERTY` を持つ `TypeError` を投げ、`undefined` を代入すると、コード `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` を持つ `TypeError` を投げます。既定のクラスのグラフやサブグラフの DSL をスプレッドしたり列挙したりしても、その属性は得られなくなりましたが、例外にはなりません。`{ ...g }` と `JSON.stringify(g)` は `{}` になり、`Object.keys(g)` は `[]` になり、`'rankdir' in g` は `false` です。属性はモデル（`modelOf(g)`）の `getAttribute` と `getAttributeNames` で読んでください。グラフの属性を最初に設定するプログラムは、以前と同じようにレンダリングされます（`toDot` は、グラフ自身の属性があった位置に代入を書き出します）。属性を読む、削除する、または変更するために同じ属性を 2 回設定するプログラムは、動作が変わります。
+
+```ts
+import { digraph, modelOf, toDot } from 'ts-graphviz';
+
+// 3.x: g.rankdir = 'LR'; ... g.rankdir === 'LR'; delete g.rankdir;
+const G = digraph('G', { rankdir: 'LR' }, (g) => {
+  g.node('a');
+  g.label = 'G'; // label = "G"; here
+});
+modelOf(G).getAttribute('rankdir'); // 'LR': the last assignment of rankdir
+modelOf(G).removeAttribute('rankdir'); // removes every assignment of rankdir
+toDot(G); // digraph "G" { "a"; label = "G"; }
+```
+
+`ts-graphviz/legacy` は 3.x の意味を保ちます。属性名はグラフ自身の属性で、読み取りも削除もできます。
+
+**グラフの属性は、そのグラフ属性の代入です。** 代入は書かれた位置にある文で、別の表はありません。`getAttribute(key)` はそのキーの最後の代入です（`graph [...]` リストのものではありません）。そのため、`fromDot('digraph { rankdir=LR; a }').getAttribute('rankdir')` は 3.x と同じく `'LR'` です。`setAttribute` はそのキーの最初の代入を設定して残りを削除し（または本体の先頭に代入を追加し）、`removeAttribute` はすべての代入を削除します。各代入は `statements` にあります。
+
+```ts
+import { fromDot, isAttributeAssignmentModel } from 'ts-graphviz';
+
+const g = fromDot('digraph { rankdir=LR; a; rankdir=TB }');
+const rankdir = g.statements
+  .filter(isAttributeAssignmentModel)
+  .findLast((s) => s.key === 'rankdir')?.value; // 'TB', as Graphviz resolves it
+```
+
+グラフ、その DOT、読み戻したグラフは同じ文を持ちます。`ts-graphviz/legacy` の `fromDot` は 3.x の読み方を保ちます（どの代入もグラフ自身の属性になります）。`ts-graphviz` に渡した `legacyModels` のクラスも同じです（`fromDot(source, { convert: { models: legacyModels } })`、`withModelKit(legacyModels)`）。これらのクラスは属性を表に保つので、代入はグラフ自身の属性を設定します。その属性は `getAttribute` で読め、DSL でも読み取りと削除ができます。
+
 **意味が変わった名前。** DSL では、`id`、`comment`、`size` はその名前の Graphviz の属性です。同じ名前のモデルのメンバーは `modelOf(x)` にあります。
 
 | 3.x（ファクトリーが返すもの） | v4 |
@@ -27,7 +57,7 @@ v4 は、3.x 系の API レビューの結果を反映したリリースです�
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | `g.rankdir = 'LR'`、`g.rankdir`（または `modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`。セクション 14 を参照） |
+| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | グラフ自身の属性：ファクトリーの引数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（セクション 14 を参照）。`g.rankdir = 'LR'` は、実行した位置にグラフ属性の代入を書き込みます（下記） |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'`（または `modelOf(node).setAttribute(...)`） |
 | `node.attributes.delete('label')` | `delete node.label` または `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })`（他の文より前に） |
@@ -90,6 +120,7 @@ try {
 | `:` で区切った部分が 3 つを超える、または 3 つ目がコンパスポイントではない文字列のエッジ端点（`'a:b:c:d'`、`'a:p:north'`。3.x は余分な部分を捨てていました） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | `:` を含むポート | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | `Graph`、`Node`、`Edge` 以外の属性リストの種類 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
+| キーが文字列でない、または値が `null` / `undefined` のグラフ属性の代入 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
 | サブグラフへのエッジが `maxEdgeTargets` を超える数のノードに届く | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
 | ノードやモデルに対するコンバーター / プリンターのプラグインがない | `Error` | `TSG_ERR_NO_PLUGIN` |
 | 自分自身を含む AST やモデル（`stringify`、`toModel`、`fromModel`、`toDot`） | `TypeError` | `TSG_ERR_CYCLIC_STRUCTURE` |
@@ -187,7 +218,7 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 
 - 葉ノード（`Literal`、`Attribute`、`Comment`、`NodeRef`）は `children` を持たず、`ASTBaseNode` を直接継承します。`ASTBaseParentNode` は文のコンテナーだけのものです。`NodeRefList` は参照を `refs` に持ち、`ASTChildNode<T>` はそれに対しては `NodeRefASTNode` に、葉に対しては `never` に解決されます。`location` は、パーサーの外では（`null` ではなく）存在しません。`createElement` は 3 引数の形のままです。
 - `*ASTPropaties` 型の綴りは `*ASTProperties` になりました。
-- **グラフは中身を順序どおりに保ちます**：`GraphBaseModel.statements` は、ノード、エッジ、サブグラフを追加された順に並べ、`toDot` はその順に書き出します（グラフの属性と先頭の既定属性リストの後に。他の文の後に追加された既定属性リストは文の 1 つで、その位置に書かれます）。すべてのノード、次にサブグラフ、次にエッジ、という順ではなくなりました。ノードの順序は Graphviz のレイアウトに影響するので、`fromDot` で読んだ DOT は、ソースと同じようにレンダリングされるようになりました。`node()` と `edge()` を交互に呼ぶプログラムは、その順序の DOT を得ます。`GraphBaseModel` を直接実装するカスタムクラスは、`statements`、`addAttributeList`、`removeAttributeList` を追加する必要があります。`ModelKit`、`GraphBaseModel`、`RootGraphModel`、`SubgraphModel`、コンストラクターの型、モデルのファクトリーは、モデルクラスを表す省略可能な型引数を取ります（`ModelTypes`。`createModelKit` / `withModelKit` / `convert.models` を指定した `fromDot` が推論します）。そのため、カスタムクラスは `node()`、`edge()`、`subgraph()` とそのコールバックの型に現れます。カスタムクラスを使わないコードから見える型は以前と同じです。既定属性の文もその位置を保ちます（セクション 13）。
+- **グラフは中身を順序どおりに保ちます**：`GraphBaseModel.statements` は、ノード、エッジ、サブグラフを追加された順に並べ、`toDot` はその順に書き出します（先頭の既定属性リストの後に。他の文の後に追加された既定属性リストは文の 1 つで、その位置に書かれます）。すべてのノード、次にサブグラフ、次にエッジ、という順ではなくなりました。ノードの順序は Graphviz のレイアウトに影響するので、`fromDot` で読んだ DOT は、ソースと同じようにレンダリングされるようになりました。`node()` と `edge()` を交互に呼ぶプログラムは、その順序の DOT を得ます。`GraphBaseModel` を直接実装するカスタムクラスは、`statements`、`addAttributeList`、`removeAttributeList` を追加する必要があります。`ModelKit`、`GraphBaseModel`、`RootGraphModel`、`SubgraphModel`、コンストラクターの型、モデルのファクトリーは、モデルクラスを表す省略可能な型引数を取ります（`ModelTypes`。`createModelKit` / `withModelKit` / `convert.models` を指定した `fromDot` が推論します）。そのため、カスタムクラスは `node()`、`edge()`、`subgraph()` とそのコールバックの型に現れます。カスタムクラスを使わないコードから見える型は以前と同じです。既定属性の文もその位置を保ちます（セクション 13）。
 - `parse` と、`fromDot` の `parse` の `startRule` オプションは、`as` という名前になり、結果はそれで型付けされます（`ParseResultByRule[R]`。ユニオンを渡すと結果のユニオンになります）：`parse(s, { startRule: 'Edge' })` → `parse(s, { as: 'Edge' })`、`fromDot(s, { parse: { startRule: 'Node' } })` → `fromDot(s, { parse: { as: 'Node' } })`。`startRule` は非推奨のまま使えますが、v5 で削除されます。
 - `DotSyntaxError` は `location`（`offset`、`line`、`column` を持つ `{ start, end }`）を持ちます。エラーが特定の位置にない場合（`maxInputSize` や `maxASTNodes` を超えた入力）は `undefined` です。また `limit` も持ちます。これはソースが上限を超えた解析オプション（`'maxInputSize'`、`'maxASTNodes'`、`'maxNestingDepth'`、`'maxHtmlNestingDepth'`、`'maxEdgeChainDepth'`）で、その他の構文エラーでは `undefined` です。パーサーが拒否する DOT は、すべて同じコード `TSG_ERR_DOT_SYNTAX` を持ちます。大きすぎる、または深すぎるソース（そのように報告するか、信頼できる入力に対してそのオプションを引き上げます）と構文エラーを区別するには、`limit` を読んでください。`code`、`location`、`limit` が契約です。メッセージの文面と `cause`（パーサーの内部エラー）は契約ではなく、どのリリースでも変わる可能性があるので、位置や上限を `cause` から読まないでください。
 - 文の中のコメントは解析され、最も近いノードに `leadingComments` / `trailingComments` / `danglingComments` として保たれます。AST ノードのすべてのプロパティをたどるコードは、これらの `Comment` ノードの配列にも出会うようになります。`;` のない文の位置は、最後のトークンで終わります。
@@ -335,10 +366,11 @@ digraph((g) => {
   });
   ```
 
-  他のどの文よりも前に追加された、同じ種類の既定属性の文は、すべてこの同じ先頭の既定値に加わります。そのため、それらを上書きする「後の文」にはなりません。モデルでは、他の文が追加される前に呼んだ `addAttributeList('Node', {})` が同じことをします。`fromDot` で読んだグラフにはすでに文があるので、そのような既定値は DOT ソースの先頭に書いてください。`graph [...]` は異なります。グラフ自身の属性の後に書かれると、それらを上書きします。
-- 3.x の出力を保つには、`ts-graphviz/legacy`（3.x のクラスを使った同じ API）からインポートするか、モデルクラスとして `legacyModels` を渡してください（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）。どちらも非推奨で、v5 で削除されます。
+  他のどの文よりも前に追加された、同じ種類の既定属性の文は、すべてこの同じ先頭の既定値に加わります。そのため、それらを上書きする「後の文」にはなりません。モデルでは、他の文が追加される前に呼んだ `addAttributeList('Node', {})` が同じことをします。`fromDot` で読んだグラフにはすでに文があるので、そのような既定値は DOT ソースの先頭に書いてください。`graph [...]` は異なります。グラフの属性も文だからです（グラフ属性の代入。下記）。先頭の `graph [...]` はそれらより前に書かれるので、同じキーの代入のほうが後の文になります（`g.graph({ bgcolor: 'red' }); g.bgcolor = 'gray';` は `graph [ bgcolor = "red"; ]; bgcolor = "gray";` を書き出します。3.x は属性を先に書いていました）。代入の後に追加された `graph [...]` は、その代入の後の文になります。
+- 3.x の出力を保つには、`ts-graphviz/legacy`（3.x のクラスと 3.x の DOT の読み方を使った同じ API）からインポートしてください。モデルクラスとして `legacyModels` を渡すと（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）、既定属性の文をマージし、どのグラフ属性の代入も、先頭に書かれるグラフ自身の属性にします（下記）。もう一度宣言されたノードは、この場合も最初のものを置き換えます（セクション 16）。どちらも非推奨で、v5 で削除されます。
 - `addAttributeList(kind, attributes)` は、追加したリストを返します（DSL の `g.node({ ... })` はその DSL を返します）。取っておけば後からその既定値を変更でき、`removeAttributeList` に渡せばその文を取り除けます。
 - `graph.attributes` は非推奨で、v5 で削除されます。これは先頭の既定値だけを指します。代わりに既定属性の文を書いてください。
+- グラフ属性の代入（本体にある `bgcolor=gray;`）もその位置を保ち、`statements` の中の `AttributeAssignmentModel` になります。Graphviz はこれを書かれた位置の `graph [bgcolor=gray]` として読み、`toDot` はその位置に `bgcolor = "gray";` として書き戻します。3.x はどの代入も、先頭に書かれるグラフ自身の属性にしていたので、`a; graph [bgcolor=red]; bgcolor=gray` は赤でレンダリングされました。DSL についてはセクション 1 を、`fromDot` については下のリストを参照してください。
 
 ## 14. 属性：すべてのオブジェクトに、DOM の名前で
 
@@ -356,7 +388,7 @@ digraph((g) => {
 | `size` | `getAttributeNames().length` |
 
 - 3.x の名前と `node.attributes` / `edge.attributes` は、非推奨のまま使えますが、v5 で削除されます。ノードやエッジの `attributes` は、そのノードやエッジ自身を変更します。どちらも同じ属性を指します。
-- 属性の書き込み方をオーバーライドするクラスは、`setAttribute` をオーバーライドします。すべての書き込み（`setAttributes`、コンストラクター、DSL、コンバーター、非推奨の `set` と `apply`）はそこを通り、すべての読み取りは `getAttribute` を通ります。3.x で `set`、`apply`、`get` をオーバーライドしていたクラスは、`setAttribute` か `getAttribute` に移してください。コンストラクターに渡された属性は、オブジェクト自身のフィールド（ノードの `id`、エッジの検査済みの `targets`）が設定された後に設定されます。
+- 属性の書き込み方をオーバーライドするクラスは、`setAttribute` をオーバーライドします。すべての書き込み（`setAttributes`、コンストラクター、DSL、コンバーター、非推奨の `set` と `apply`）はそこを通り、すべての読み取りは `getAttribute` を通ります。3.x で `set`、`apply`、`get` をオーバーライドしていたクラスは、`setAttribute` か `getAttribute` に移してください。グラフとサブグラフにはもう一つ入口があります。DSL で書かれたグラフ属性の代入（`g.rankdir = 'LR'`）と `fromDot` が読んだ代入は、`setAttribute` ではなく `addAttributeAssignment` で追加されます（表を持つレガシーのクラスでは `setAttribute` を通ります）。すべての書き込みを見る必要があるグラフのクラスは、両方をオーバーライドしてください。コンストラクターに渡された属性は、オブジェクト自身のフィールド（ノードの `id`、エッジの検査済みの `targets`）が設定された後に設定されます。
 - 自分で実装するモデル（コアのクラスからではないもの）は、新しいメソッドを持ちます。読み取り専用の型（`ReadonlyNodeModel` など）は、`getAttribute`、`hasAttribute`、`getAttributeNames` を通して読みます。
 - `AttributesGroup`（と `AttributesGroupModel` 型）は非推奨です。これを作るものはもうありません。
 - DOT DSL では、属性はプロパティのままです（`a.label = 'A'`）。メソッドはモデルにあります（`modelOf(a).setAttribute(...)`）。

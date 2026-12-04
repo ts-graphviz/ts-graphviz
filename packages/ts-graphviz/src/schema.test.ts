@@ -30,6 +30,45 @@ describe('a schema with the factories and fromDot', () => {
     );
   });
 
+  it('writes a graph attribute of the schema as an assignment, where it runs', () => {
+    const { digraph } = withModelKit({ schema });
+    const G = digraph('G', (g) => {
+      g.hoge = 'x';
+      g.node('a');
+      g.hoge = 'y';
+    });
+    expect(toDot(G)).toBe(
+      ['digraph "G" {', '  hoge = "x";', '  "a";', '  hoge = "y";', '}'].join(
+        '\n',
+      ),
+    );
+    const model = modelOf(G);
+    expect(model.getAttribute('hoge')).toBe('y');
+    expect(model.statements.map((s) => s.$$type)).toEqual([
+      'AttributeAssignment',
+      'Node',
+      'AttributeAssignment',
+    ]);
+    expect(() => G.hoge).toThrow(
+      expect.objectContaining({ code: 'TSG_ERR_WRITE_ONLY_PROPERTY' }),
+    );
+  });
+
+  it('reads the assignments of a schema attribute from DOT, in place', () => {
+    const g = fromDot('digraph { hoge=x; a; hoge=y }', {
+      convert: { models: { schema } },
+    });
+    expect(g.getAttribute('hoge')).toBe('y');
+    expect(g.statements.map((s) => s.$$type)).toEqual([
+      'AttributeAssignment',
+      'Node',
+      'AttributeAssignment',
+    ]);
+    expect(toDot(g)).toBe(
+      ['digraph {', '  hoge = "x";', '  "a";', '  hoge = "y";', '}'].join('\n'),
+    );
+  });
+
   it('reads DOT with the kit of the schema', () => {
     const G = fromDot('digraph { a [label=2] }', {
       convert: { models: { schema } },

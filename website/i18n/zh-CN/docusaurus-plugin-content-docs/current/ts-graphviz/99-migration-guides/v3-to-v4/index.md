@@ -12,6 +12,36 @@ v4 是落实 3.x 系列 API 评审结果的版本：属性值明确了自己的�
 
 `digraph()`、`graph()`、`strict.*` 和 `withModelKit().*` 返回图的 **DOT DSL** 而不是模型，回调以及您从 DSL 取得的一切也是如此。DSL 只有 DOT 的词汇：语句 `node`、`edge`、`subgraph` 和 `graph` 是方法，**属性是以其自身名称命名的属性（property）**，除此之外它还有 `addComment`、节点的 `port` 和 `$$type`。**模型的其他成员在模型上**，由 `modelOf(x)` 给出。模型只保存数据（`node()`、`edge()`、`subgraph()` 和 `graph()` 不再是模型的方法）。
 
+**图的属性名写出 DOT 语句。** 在图或子图的 DSL 上，`g.rankdir = 'LR'` 每执行一次，就在执行的位置写出一条 `rankdir = "LR";`，正如 DOT 中的这一行（图属性赋值，即 `statements` 中的一个 `AttributeAssignmentModel`；在 Graphviz 中，后面的赋值会覆盖前面的）。读取 `g.rankdir` 或 `delete g.rankdir` 会抛出带有代码 `TSG_ERR_WRITE_ONLY_PROPERTY` 的 `TypeError`，赋值 `undefined` 会抛出带有代码 `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` 的 `TypeError`。展开或枚举默认类的图或子图的 DSL 不再给出它的属性，也不会抛出异常：`{ ...g }` 和 `JSON.stringify(g)` 给出 `{}`，`Object.keys(g)` 给出 `[]`，`'rankdir' in g` 为 `false`；请用模型（`modelOf(g)`）上的 `getAttribute` 和 `getAttributeNames` 读取它们。先设置图的属性的程序会像以前一样渲染（`toDot` 把赋值写在原来自身属性所在的位置）；读取属性、删除属性或为了修改而把同一属性设置两次的程序则会发生变化：
+
+```ts
+import { digraph, modelOf, toDot } from 'ts-graphviz';
+
+// 3.x: g.rankdir = 'LR'; ... g.rankdir === 'LR'; delete g.rankdir;
+const G = digraph('G', { rankdir: 'LR' }, (g) => {
+  g.node('a');
+  g.label = 'G'; // label = "G"; here
+});
+modelOf(G).getAttribute('rankdir'); // 'LR': the last assignment of rankdir
+modelOf(G).removeAttribute('rankdir'); // removes every assignment of rankdir
+toDot(G); // digraph "G" { "a"; label = "G"; }
+```
+
+`ts-graphviz/legacy` 保持 3.x 的含义：属性名是图自身的属性，可以读取和删除。
+
+**图的属性就是它的图属性赋值**，即位于书写位置的语句；没有单独的表。`getAttribute(key)` 是该键的最后一条赋值（不是 `graph [...]` 列表中的），因此 `fromDot('digraph { rankdir=LR; a }').getAttribute('rankdir')` 与 3.x 一样为 `'LR'`；`setAttribute` 设置该键的第一条赋值并删除其余的赋值（或者在主体开头添加一条），`removeAttribute` 删除所有赋值。每条赋值都在 `statements` 中：
+
+```ts
+import { fromDot, isAttributeAssignmentModel } from 'ts-graphviz';
+
+const g = fromDot('digraph { rankdir=LR; a; rankdir=TB }');
+const rankdir = g.statements
+  .filter(isAttributeAssignmentModel)
+  .findLast((s) => s.key === 'rankdir')?.value; // 'TB', as Graphviz resolves it
+```
+
+图、它的 DOT 和读回的图具有相同的语句。`ts-graphviz/legacy` 的 `fromDot` 保持 3.x 的读法（每条赋值都是自身属性），传给 `ts-graphviz` 的 `legacyModels` 类也是如此（`fromDot(source, { convert: { models: legacyModels } })`、`withModelKit(legacyModels)`）：它们把属性保存在表中，因此赋值设置的是图自身的属性，`getAttribute` 读取它，DSL 也可以读取和删除它。
+
 **含义改变的名称。** 在 DSL 上，`id`、`comment` 和 `size` 是同名的 Graphviz 属性；模型的同名成员在 `modelOf(x)` 上：
 
 | 3.x（在工厂返回的对象上） | v4 |
@@ -27,7 +57,7 @@ TypeScript 会报告其他大多数变化，但这三个仍然能通过编译，
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | `g.rankdir = 'LR'`、`g.rankdir`（或 `modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`；参见第 14 节） |
+| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | 图自身的属性：工厂的参数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（参见第 14 节）；`g.rankdir = 'LR'` 会在执行的位置写出一条图属性赋值（见下文） |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'`（或 `modelOf(node).setAttribute(...)`） |
 | `node.attributes.delete('label')` | `delete node.label` 或 `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })`（在其他语句之前） |
@@ -90,6 +120,7 @@ try {
 | 以 `:` 分隔的部分多于三个，或第三部分不是方位点的字符串边端点（`'a:b:c:d'`、`'a:p:north'`；3.x 会丢弃多余的部分） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | 包含 `:` 的端口 | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | `Graph`、`Node`、`Edge` 以外的属性列表种类 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
+| 键不是字符串，或值为 `null` / `undefined` 的图属性赋值 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
 | 指向子图的边到达的节点多于 `maxEdgeTargets` | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
 | 某个节点或模型没有转换器 / 打印器插件 | `Error` | `TSG_ERR_NO_PLUGIN` |
 | 包含自身的 AST 或模型（`stringify`、`toModel`、`fromModel`、`toDot`） | `TypeError` | `TSG_ERR_CYCLIC_STRUCTURE` |
@@ -187,7 +218,7 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 
 - 叶子节点（`Literal`、`Attribute`、`Comment`、`NodeRef`）没有 `children`，并直接继承 `ASTBaseNode`；`ASTBaseParentNode` 只用于语句的容器。`NodeRefList` 把它的引用保存在 `refs` 中，`ASTChildNode<T>` 对它解析为 `NodeRefASTNode`，对叶子节点解析为 `never`。在解析器之外，`location` 不存在（而不是 `null`）。`createElement` 保持三个参数的形式。
 - `*ASTPropaties` 类型的拼写改为 `*ASTProperties`。
-- **图按顺序保存其内容**：`GraphBaseModel.statements` 按添加的顺序列出节点、边和子图，`toDot` 按该顺序写出它们（位于图的属性和开头的默认属性列表之后；在其他语句之后添加的默认属性列表是语句之一，写在它的位置上），而不是先写所有节点，再写子图，再写边。节点顺序会影响 Graphviz 的布局，因此用 `fromDot` 读取的 DOT 现在会像它的源码那样渲染；交替调用 `node()` 和 `edge()` 的程序会得到按自己顺序排列的 DOT。直接实现 `GraphBaseModel` 的自定义类必须添加 `statements`、`addAttributeList` 和 `removeAttributeList`。`ModelKit`、`GraphBaseModel`、`RootGraphModel`、`SubgraphModel`、构造函数类型和模型工厂接受一个描述模型类的可选类型参数（`ModelTypes`，由 `createModelKit` / `withModelKit` / 带 `convert.models` 的 `fromDot` 推断），因此自定义类会出现在 `node()`、`edge()`、`subgraph()` 及其回调的类型中；不使用自定义类的代码看到的类型与以前相同。默认属性语句也保持它们的位置（第 13 节）。
+- **图按顺序保存其内容**：`GraphBaseModel.statements` 按添加的顺序列出节点、边和子图，`toDot` 按该顺序写出它们（位于开头的默认属性列表之后；在其他语句之后添加的默认属性列表是语句之一，写在它的位置上），而不是先写所有节点，再写子图，再写边。节点顺序会影响 Graphviz 的布局，因此用 `fromDot` 读取的 DOT 现在会像它的源码那样渲染；交替调用 `node()` 和 `edge()` 的程序会得到按自己顺序排列的 DOT。直接实现 `GraphBaseModel` 的自定义类必须添加 `statements`、`addAttributeList` 和 `removeAttributeList`。`ModelKit`、`GraphBaseModel`、`RootGraphModel`、`SubgraphModel`、构造函数类型和模型工厂接受一个描述模型类的可选类型参数（`ModelTypes`，由 `createModelKit` / `withModelKit` / 带 `convert.models` 的 `fromDot` 推断），因此自定义类会出现在 `node()`、`edge()`、`subgraph()` 及其回调的类型中；不使用自定义类的代码看到的类型与以前相同。默认属性语句也保持它们的位置（第 13 节）。
 - `parse` 以及 `fromDot` 的 `parse` 的 `startRule` 选项改名为 `as`，结果的类型由它决定（`ParseResultByRule[R]`；联合类型给出结果的联合类型）：`parse(s, { startRule: 'Edge' })` → `parse(s, { as: 'Edge' })`，`fromDot(s, { parse: { startRule: 'Node' } })` → `fromDot(s, { parse: { as: 'Node' } })`。`startRule` 仍然可用，但已弃用，将在 v5 中移除。
 - `DotSyntaxError` 有一个 `location`（带 `offset`、`line`、`column` 的 `{ start, end }`），当错误不在某个位置时（输入超过 `maxInputSize` 或 `maxASTNodes`）为 `undefined`；还有一个 `limit`：源码超过了其限制的解析选项（`'maxInputSize'`、`'maxASTNodes'`、`'maxNestingDepth'`、`'maxHtmlNestingDepth'` 或 `'maxEdgeChainDepth'`），对其他任何语法错误为 `undefined`。解析器拒绝的每个 DOT 都带有同一个代码 `TSG_ERR_DOT_SYNTAX`；请读取 `limit` 来区分过大或过深的源码（按此报告，或对受信任的输入提高该选项）与语法错误。它的 `code`、`location` 和 `limit` 是契约；消息文本和 `cause`（解析器的内部错误）不是契约，在任何版本中都可能改变，因此不要从 `cause` 读取位置或限制。
 - 语句内部的注释会被解析，并作为 `leadingComments` / `trailingComments` / `danglingComments` 保存在最近的节点上；遍历 AST 节点每个属性的代码现在也会遇到这些 `Comment` 节点的数组。没有 `;` 的语句的位置在它的最后一个记号处结束。
@@ -335,10 +366,11 @@ digraph((g) => {
   });
   ```
 
-  在任何其他语句之前添加的同种默认属性语句，都会并入这同一组开头的默认值，因此它不是会覆盖它们的“后面的语句”。在模型上，在添加任何其他语句之前调用的 `addAttributeList('Node', {})` 做的是同样的事。用 `fromDot` 读取的图已经有了语句，因此请把这样的默认值写在 DOT 源码的最前面。`graph [...]` 则不同：写在图自身的属性之后时，它会覆盖这些属性。
-- 要保持 3.x 的输出，请从 `ts-graphviz/legacy`（使用 3.x 的类的相同 API）导入，或者把 `legacyModels` 作为模型类传入（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）。两者都已弃用，将在 v5 中移除。
+  在任何其他语句之前添加的同种默认属性语句，都会并入这同一组开头的默认值，因此它不是会覆盖它们的“后面的语句”。在模型上，在添加任何其他语句之前调用的 `addAttributeList('Node', {})` 做的是同样的事。用 `fromDot` 读取的图已经有了语句，因此请把这样的默认值写在 DOT 源码的最前面。`graph [...]` 则不同，因为图的属性也是语句（图属性赋值，见下文）：开头的 `graph [...]` 写在它们之前，因此同一个键的赋值是后面的那一条（`g.graph({ bgcolor: 'red' }); g.bgcolor = 'gray';` 写出 `graph [ bgcolor = "red"; ]; bgcolor = "gray";`，而 3.x 先写属性），在赋值之后添加的 `graph [...]` 则是位于它之后的语句。
+- 要保持 3.x 的输出，请从 `ts-graphviz/legacy`（使用 3.x 的类和 3.x 对 DOT 的读法的相同 API）导入。把 `legacyModels` 作为模型类传入（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）会合并默认属性语句，并把每条图属性赋值都变成写在最前面的图自身的属性（见下文）；再次声明的节点仍然会替换第一个（第 16 节）。两者都已弃用，将在 v5 中移除。
 - `addAttributeList(kind, attributes)` 返回它添加的列表（DSL 的 `g.node({ ... })` 返回它的 DSL）；保留它即可在之后修改这些默认值，或者把它传给 `removeAttributeList` 以移除该语句。
 - `graph.attributes` 已弃用，将在 v5 中移除：它只是开头的默认值。请改写默认属性语句。
+- 图属性赋值（主体中的 `bgcolor=gray;`）也保持它的位置，成为 `statements` 中的一个 `AttributeAssignmentModel`：Graphviz 把它读作写在该位置的 `graph [bgcolor=gray]`，`toDot` 把它在原处写回为 `bgcolor = "gray";`。3.x 把每条赋值都变成写在最前面的自身属性，因此 `a; graph [bgcolor=red]; bgcolor=gray` 渲染为红色。DSL 请参见第 1 节，`fromDot` 请参见下面的列表。
 
 ## 14. 属性：在每个对象上，使用 DOM 的名称
 
@@ -356,7 +388,7 @@ digraph((g) => {
 | `size` | `getAttributeNames().length` |
 
 - 3.x 的名称以及 `node.attributes` / `edge.attributes` 仍然可用，但已弃用，将在 v5 中移除。节点或边的 `attributes` 修改的是节点或边本身：两者指的是相同的属性。
-- 重写属性写入方式的类应重写 `setAttribute`：每次写入都经过它（`setAttributes`、构造函数、DSL、转换器，以及已弃用的 `set` 和 `apply`），每次读取都经过 `getAttribute`。在 3.x 中重写了 `set`、`apply` 或 `get` 的类，请改为重写 `setAttribute` 或 `getAttribute`。传给构造函数的属性会在对象自身的字段（节点的 `id`、边的已检查的 `targets`）设置好之后再设置。
+- 重写属性写入方式的类应重写 `setAttribute`：每次写入都经过它（`setAttributes`、构造函数、DSL、转换器，以及已弃用的 `set` 和 `apply`），每次读取都经过 `getAttribute`。在 3.x 中重写了 `set`、`apply` 或 `get` 的类，请改为重写 `setAttribute` 或 `getAttribute`。图和子图还有一个入口：在 DSL 中写下的图属性赋值（`g.rankdir = 'LR'`）以及 `fromDot` 读到的赋值，是通过 `addAttributeAssignment` 而不是 `setAttribute` 添加的（保留属性表的旧版类仍经过 `setAttribute`）。需要看到每次写入的图类应同时重写这两个方法。传给构造函数的属性会在对象自身的字段（节点的 `id`、边的已检查的 `targets`）设置好之后再设置。
 - 您自己实现的模型（不是来自核心类）具有这些新方法；只读类型（`ReadonlyNodeModel` 等）通过 `getAttribute`、`hasAttribute` 和 `getAttributeNames` 读取。
 - `AttributesGroup`（以及 `AttributesGroupModel` 类型）已弃用：不再有任何东西创建它。
 - 在 DOT DSL 中，属性仍然是属性（property）（`a.label = 'A'`）；方法在模型上（`modelOf(a).setAttribute(...)`）。

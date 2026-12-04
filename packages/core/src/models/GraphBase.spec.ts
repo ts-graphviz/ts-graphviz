@@ -85,6 +85,25 @@ describe('removeAttributeList', () => {
     expect(g.statements).toStrictEqual([a, other]);
   });
 
+  test('takes out a list added after the graph’s attributes, which are statements', () => {
+    const graph = new TestGraph({ rankdir: 'LR' });
+    const list = graph.addAttributeList('Node', { color: 'red' });
+    // An assignment is a statement, so the list is not a leading one.
+    expect(list).not.toBe(graph.attributes.node);
+    expect(graph.statements.map((s) => s.$$type)).toStrictEqual([
+      'AttributeAssignment',
+      'AttributeList',
+    ]);
+    graph.removeAttributeList(list);
+    expect(graph.statements.map((s) => s.$$type)).toStrictEqual([
+      'AttributeAssignment',
+    ]);
+    expect(list.getAttribute('color')).toBe('red');
+    // An assignment is not a list: it keeps its place.
+    graph.removeAttributeList(graph.statements[0] as never);
+    expect(graph.getAttribute('rankdir')).toBe('LR');
+  });
+
   test('empties a leading list, which stays the graph’s', () => {
     const list = g.addAttributeList('Node', { color: 'red' });
     list.addComment('defaults');

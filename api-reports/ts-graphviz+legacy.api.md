@@ -6,6 +6,11 @@
 export * from "@ts-graphviz/common";
 export * from "@ts-graphviz/core";
 
+export interface AttributeAssignmentDSL<T extends AttributeAssignmentModel> extends ModelDSLMembers<T> {
+  readonly key: T["key"];
+  readonly value: T["value"];
+}
+
 export type AttributeListDSL<T extends DSLModel, K extends AttributeListKind, A extends AttributeKey, E extends object = Record<never, never>> = AttributeListDSLMembers<T, K> & AttributesObject<A, E>;
 
 export interface AttributeListDSLMembers<T extends DSLModel, K extends AttributeListKind> extends ModelDSLMembers<T> {
@@ -21,6 +26,8 @@ export type DSL<T extends DSLModel, M extends DSLModelTypes = DefaultModelTypesO
 } ? SubgraphDSL<Extract<T, DSLGraphModel>, M> : T extends {
   readonly $$type: "Graph";
 } ? RootGraphDSL<Extract<T, DSLGraphModel>, M> : T extends AttributeListModel<infer K, infer A, infer E> ? AttributeListDSL<T, K, A, E> : T extends {
+  readonly $$type: "AttributeAssignment";
+} ? AttributeAssignmentDSL<Extract<T, AttributeAssignmentModel>> : T extends {
   readonly $$type: "Dot";
 } ? DotDSL<T> : never;
 
@@ -34,7 +41,7 @@ export type DSLGraphModel = (ReadonlyRootGraphModel | ReadonlySubgraphModel) & H
   };
 };
 
-export type DSLModel = (ReadonlyDotModel & HasComments<CommentPosition>) | ((ReadonlyNodeModel | ReadonlyEdgeModel | ReadonlyAttributeListModel) & HasComments<CommentPosition> & WritesAttributes) | DSLGraphModel;
+export type DSLModel = (ReadonlyDotModel & HasComments<CommentPosition>) | ((ReadonlyNodeModel | ReadonlyEdgeModel | ReadonlyAttributeListModel) & HasComments<CommentPosition> & WritesAttributes) | AttributeAssignmentModel | DSLGraphModel;
 
 export interface DSLModelTypes extends AnyModelTypes {
   Dot: ReadonlyDotModel & DSLModel;
@@ -231,6 +238,7 @@ interface WritesStatements {
   addEdge(edge: never): void;
   addSubgraph(subgraph: never): void;
   addAttributeList(kind: never, attributes: never): unknown;
+  addAttributeAssignment(key: never, value: never): unknown;
 }
 
 type AttributeProperties<T extends AttributeKey, S, E extends object> = [keyof S] extends [never] ? { [K in T]?: Attribute<K>; } : AttributesObject<T, E>;

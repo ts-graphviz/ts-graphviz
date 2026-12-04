@@ -12,6 +12,36 @@ Requirements: **Node.js 22 or later** (Node.js 20 reached end of life) and, for 
 
 `digraph()`, `graph()`, `strict.*` and `withModelKit().*` give the graph's **DOT DSL** instead of the model, and so do the callbacks and everything you reach from a DSL. The DSL has DOT's words only: the statements `node`, `edge`, `subgraph` and `graph` are methods, **attributes are properties under their own names**, and besides those it has `addComment`, a node's `port` and `$$type`. **The model's other members are on the model**, which `modelOf(x)` gives. The models only hold the data (`node()`, `edge()`, `subgraph()` and `graph()` are no longer model methods).
 
+**A graph's attribute names write DOT statements.** On the DSL of a graph or subgraph, `g.rankdir = 'LR'` writes `rankdir = "LR";` where it runs, each time it runs, as the line does in DOT (a graph attribute assignment, an `AttributeAssignmentModel` in `statements`; in Graphviz a later one overrides an earlier one). Reading `g.rankdir` or `delete g.rankdir` throws a `TypeError` with code `TSG_ERR_WRITE_ONLY_PROPERTY`, and assigning `undefined` one with code `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`. Spreading or enumerating the DSL of a graph or subgraph of the default classes no longer gives its attributes, and does not throw: `{ ...g }` and `JSON.stringify(g)` give `{}`, `Object.keys(g)` gives `[]` and `'rankdir' in g` is `false`; read them with `getAttribute` and `getAttributeNames` on the model (`modelOf(g)`). A program that sets the graph's attributes first renders as before (`toDot` writes the assignments where the own attributes were); one that reads them, deletes them or sets one twice to change it changes:
+
+```ts
+import { digraph, modelOf, toDot } from 'ts-graphviz';
+
+// 3.x: g.rankdir = 'LR'; ... g.rankdir === 'LR'; delete g.rankdir;
+const G = digraph('G', { rankdir: 'LR' }, (g) => {
+  g.node('a');
+  g.label = 'G'; // label = "G"; here
+});
+modelOf(G).getAttribute('rankdir'); // 'LR': the last assignment of rankdir
+modelOf(G).removeAttribute('rankdir'); // removes every assignment of rankdir
+toDot(G); // digraph "G" { "a"; label = "G"; }
+```
+
+`ts-graphviz/legacy` keeps the 3.x meaning: the names are the graph's own attributes, readable and deletable.
+
+**A graph's attributes are its graph attribute assignments**, statements where they are written; there is no table apart. `getAttribute(key)` is the last assignment of `key` (not of a `graph [...]` list), so `fromDot('digraph { rankdir=LR; a }').getAttribute('rankdir')` is `'LR'`, as in 3.x; `setAttribute` sets the first assignment of the key and removes the others (or adds one at the start of the body), and `removeAttribute` removes every one. Each assignment is in `statements`:
+
+```ts
+import { fromDot, isAttributeAssignmentModel } from 'ts-graphviz';
+
+const g = fromDot('digraph { rankdir=LR; a; rankdir=TB }');
+const rankdir = g.statements
+  .filter(isAttributeAssignmentModel)
+  .findLast((s) => s.key === 'rankdir')?.value; // 'TB', as Graphviz resolves it
+```
+
+A graph, its DOT and the graph read back have the same statements. `fromDot` of `ts-graphviz/legacy` keeps the 3.x reading (every assignment an own attribute), and so do the `legacyModels` classes given to `ts-graphviz` (`fromDot(source, { convert: { models: legacyModels } })`, `withModelKit(legacyModels)`): they keep their attributes in a table, so an assignment sets the graph's own attribute, which `getAttribute` reads and the DSL can read and delete.
+
 **Names whose meaning changed.** On a DSL, `id`, `comment` and `size` are the Graphviz attributes of those names; the model's members of those names are on `modelOf(x)`:
 
 | 3.x (on what the factories give) | v4 |
@@ -27,7 +57,7 @@ TypeScript reports most other changes, but these three still compile, so search 
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`, `g.get('rankdir')` | `g.rankdir = 'LR'`, `g.rankdir` (or `modelOf(g).setAttribute(...)`, `modelOf(g).getAttribute(...)`; see section 14) |
+| `g.set('rankdir', 'LR')`, `g.get('rankdir')` | the graph's own attributes: the factory's argument (`digraph('G', { rankdir: 'LR' })`), `modelOf(g).setAttribute(...)`, `modelOf(g).getAttribute(...)` (see section 14); `g.rankdir = 'LR'` writes a graph attribute assignment where it runs (below) |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'` (or `modelOf(node).setAttribute(...)`) |
 | `node.attributes.delete('label')` | `delete node.label` or `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })` (before the other statements) |
@@ -90,6 +120,7 @@ try {
 | string edge target with more than three `:`-separated parts, or a third part that is not a compass point (`'a:b:c:d'`, `'a:p:north'`; 3.x dropped the extra part) | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | port containing `:` | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | attribute list kind other than `Graph`, `Node`, `Edge` | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
+| graph attribute assignment with a key that is not a string, or a `null` / `undefined` value | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
 | edges to subgraphs reach more than `maxEdgeTargets` nodes | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
 | no converter / printer plugin for a node or model | `Error` | `TSG_ERR_NO_PLUGIN` |
 | an AST or model that contains itself (`stringify`, `toModel`, `fromModel`, `toDot`) | `TypeError` | `TSG_ERR_CYCLIC_STRUCTURE` |
@@ -187,7 +218,7 @@ A value enumeration extended with `declare module` (`Style.$styleItem`, `Color.$
 
 - Leaf nodes (`Literal`, `Attribute`, `Comment`, `NodeRef`) have no `children` and extend `ASTBaseNode` directly; `ASTBaseParentNode` is only for statement containers. `NodeRefList` keeps its references in `refs`, and `ASTChildNode<T>` resolves to `NodeRefASTNode` for it and to `never` for leaves. `location` is absent (not `null`) outside the parser. `createElement` keeps its three-argument form.
 - The `*ASTPropaties` types are spelled `*ASTProperties`.
-- **Graphs keep their contents in order**: `GraphBaseModel.statements` lists nodes, edges and subgraphs in the order they were added, and `toDot` writes them in that order (after the graph's attributes and leading default attribute lists; a default attribute list added after other statements is one of the statements, in its place) instead of all nodes, then subgraphs, then edges. Node order affects Graphviz's layout, so DOT read with `fromDot` now renders as its source did; a program that interleaves `node()` and `edge()` gets DOT in its own order. Custom classes implementing `GraphBaseModel` directly must add `statements`, `addAttributeList` and `removeAttributeList`. `ModelKit`, `GraphBaseModel`, `RootGraphModel`, `SubgraphModel`, the constructor types and the model factories take an optional type parameter describing the model classes (`ModelTypes`, inferred by `createModelKit` / `withModelKit` / `fromDot` with `convert.models`), so custom classes show in the types of `node()`, `edge()`, `subgraph()` and their callbacks; code that does not use custom classes sees the same types as before. Default attribute statements keep their place too (section 13).
+- **Graphs keep their contents in order**: `GraphBaseModel.statements` lists nodes, edges and subgraphs in the order they were added, and `toDot` writes them in that order (after the leading default attribute lists; a default attribute list added after other statements is one of the statements, in its place) instead of all nodes, then subgraphs, then edges. Node order affects Graphviz's layout, so DOT read with `fromDot` now renders as its source did; a program that interleaves `node()` and `edge()` gets DOT in its own order. Custom classes implementing `GraphBaseModel` directly must add `statements`, `addAttributeList` and `removeAttributeList`. `ModelKit`, `GraphBaseModel`, `RootGraphModel`, `SubgraphModel`, the constructor types and the model factories take an optional type parameter describing the model classes (`ModelTypes`, inferred by `createModelKit` / `withModelKit` / `fromDot` with `convert.models`), so custom classes show in the types of `node()`, `edge()`, `subgraph()` and their callbacks; code that does not use custom classes sees the same types as before. Default attribute statements keep their place too (section 13).
 - The `startRule` option of `parse` and of `fromDot`'s `parse` is named `as`, typed by it (`ParseResultByRule[R]`; a union gives the union of the results): `parse(s, { startRule: 'Edge' })` → `parse(s, { as: 'Edge' })`, `fromDot(s, { parse: { startRule: 'Node' } })` → `fromDot(s, { parse: { as: 'Node' } })`. `startRule` keeps working, deprecated, and is removed in v5.
 - `DotSyntaxError` has a `location` (`{ start, end }` with `offset`, `line`, `column`), or `undefined` when the error is not at a place (an input over `maxInputSize` or `maxASTNodes`), and a `limit`: the parse option whose limit the source exceeded (`'maxInputSize'`, `'maxASTNodes'`, `'maxNestingDepth'`, `'maxHtmlNestingDepth'` or `'maxEdgeChainDepth'`), or `undefined` for any other syntax error. Every DOT the parser refuses has the one code `TSG_ERR_DOT_SYNTAX`; read `limit` to tell a source that is too large or too deep (report it as such, or raise that option for trusted input) from a syntax error. Its `code`, `location` and `limit` are the contract; the message text and `cause` (the parser's internal error) are not and may change in any release, so do not read positions or limits from `cause`.
 - Comments inside statements parse and are kept on the nearest node as `leadingComments` / `trailingComments` / `danglingComments`; code that walks every property of AST nodes will now also meet these arrays of `Comment` nodes. Locations of statements without `;` end at their last token.
@@ -335,10 +366,11 @@ digraph((g) => {
   });
   ```
 
-  Every default attribute statement of a kind added before any other statement joins these same leading defaults, so it is not a later one that overrides them. On a model, `addAttributeList('Node', {})` does the same, called before any other statement is added. A graph read with `fromDot` already has its statements, so write such defaults first in the DOT source. `graph [...]` is different: written after the graph's own attributes, it overrides them.
-- To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes), or pass `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`). Both are deprecated and removed in v5.
+  Every default attribute statement of a kind added before any other statement joins these same leading defaults, so it is not a later one that overrides them. On a model, `addAttributeList('Node', {})` does the same, called before any other statement is added. A graph read with `fromDot` already has its statements, so write such defaults first in the DOT source. `graph [...]` is different, since the graph's attributes are statements too (the graph attribute assignments, below): a leading `graph [...]` is written before them, so an assignment of the same key is the later one (`g.graph({ bgcolor: 'red' }); g.bgcolor = 'gray';` writes `graph [ bgcolor = "red"; ]; bgcolor = "gray";`, where 3.x wrote the attribute first), and a `graph [...]` added after an assignment is a statement after it.
+- To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes and the 3.x reading of DOT). Passing `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`) merges the default attribute statements and makes every graph attribute assignment the graph's own attribute, written first (below); a node declared again still replaces the first (section 16). Both are deprecated and removed in v5.
 - `addAttributeList(kind, attributes)` returns the list it adds (the DSL's `g.node({ ... })` returns its DSL); keep it to change those defaults later, or pass it to `removeAttributeList` to take the statement out.
 - `graph.attributes` is deprecated, removed in v5: it is the leading defaults only. Write a default attribute statement instead.
+- A graph attribute assignment (`bgcolor=gray;` in a body) keeps its place too, as an `AttributeAssignmentModel` in `statements`: Graphviz reads it as `graph [bgcolor=gray]` where it is written, and `toDot` writes it back as `bgcolor = "gray";` there. 3.x made every one an own attribute, written first, so `a; graph [bgcolor=red]; bgcolor=gray` rendered red. See section 1 for the DSL, and the list below for `fromDot`.
 
 ## 14. Attributes: on every object, under the DOM's names
 
@@ -356,7 +388,7 @@ Every object with attributes holds them itself, and the methods take the names o
 | `size` | `getAttributeNames().length` |
 
 - The 3.x names and `node.attributes` / `edge.attributes` keep working, deprecated, and are removed in v5. A node's or edge's `attributes` changes the node or edge itself: both name the same attributes.
-- A class that overrides how attributes are written overrides `setAttribute`: every write goes through it (`setAttributes`, the constructor, the DSL, the converters, and the deprecated `set` and `apply`), and every read through `getAttribute`. One that overrode `set`, `apply` or `get` in 3.x moves to `setAttribute` or `getAttribute`. The attributes given to a constructor are set once the object's own fields are (a node's `id`, an edge's checked `targets`).
+- A class that overrides how attributes are written overrides `setAttribute`: every write goes through it (`setAttributes`, the constructor, the DSL, the converters, and the deprecated `set` and `apply`), and every read through `getAttribute`. One that overrode `set`, `apply` or `get` in 3.x moves to `setAttribute` or `getAttribute`. A graph or subgraph has one more way in: a graph attribute assignment written in the DSL (`g.rankdir = 'LR'`) or read by `fromDot` is added with `addAttributeAssignment`, not `setAttribute` (the legacy classes, which keep a table, take these through `setAttribute`), so a graph class that has to see every write overrides both. The attributes given to a constructor are set once the object's own fields are (a node's `id`, an edge's checked `targets`).
 - A model you implement yourself (not from the core classes) has the new methods; the read-only types (`ReadonlyNodeModel`, …) read through `getAttribute`, `hasAttribute` and `getAttributeNames`.
 - `AttributesGroup` (and the `AttributesGroupModel` type) is deprecated: nothing creates it any more.
 - In the DOT DSL, the attributes stay properties (`a.label = 'A'`); the methods are on the model (`modelOf(a).setAttribute(...)`).
