@@ -76,7 +76,7 @@ const dot = await fromElement(
 console.log(toDot(dot));
 ```
 
-JSX 无法根据组件渲染所在的根来确定其类型，因此类型来自传给 `createComponents` 的套件，而创建的内容来自根的 `models`：请为两者提供相同的模式和类。
+JSX 无法根据组件渲染所在的根来确定其类型，因此类型来自传给 `createComponents` 的套件，而创建的内容来自根的 `models`：请为两者提供相同的模式和类。可以把套件本身作为 `models` 传入（`{ models: kit }`）；带有自定义类的套件应这样传入，因为 `{ models: { schema } }` 创建的是默认类。
 
 ## 何时使用 `@ts-graphviz/react`
 

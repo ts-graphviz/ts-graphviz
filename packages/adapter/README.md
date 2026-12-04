@@ -105,7 +105,7 @@ Show an SVG Blob as an image (`<img src>`), not as a document: a `blob:` URL of 
 | `suppressWarnings` | `boolean` | `true` | Suppress Graphviz warning messages (`-q`). |
 | `signal` | `AbortSignal` | none | Kills the command when aborted; the call rejects with the signal's reason. |
 | `maxOutputSize` | `number` | `134217728` (128 MiB) | Largest output, in bytes, the command may write before it is killed. `0` disables the limit. |
-| `sanitize` | `boolean \| SanitizeOptions` | `true` | Checks the DOT with `sanitize` from `@ts-graphviz/ast` before it is rendered. Its options object does not take `schema`: pass the schema as the `schema` option. See [Processing User-Provided DOT Files](#processing-user-provided-dot-files). |
+| `sanitize` | `boolean \| Omit<SanitizeOptions, 'schema'>` | `true` | Checks the DOT with `sanitize` from `@ts-graphviz/ast` before it is rendered. Its options object does not take `schema`: pass the schema as the `schema` option. See [Processing User-Provided DOT Files](#processing-user-provided-dot-files). |
 | `dotCommand` | `string` | `'dot'` | The Graphviz command to run. Trusted configuration. |
 | `library` | `string[]` | none | PostScript library files to use (`-l`). Trusted configuration. |
 | `schema` | `Schema` | none | A schema from `defineSchema` (`@ts-graphviz/common`). Its `types.format` and `types.layout` (`values.extend('mp4')`) name formats and layout engines a Graphviz plugin adds, accepted as `format` and `layout` for this call; its attributes type `attributes`, and `sanitize` takes it. Trusted configuration. `sanitize` refuses a format it does not know, so such a format also needs `sanitize: false`. |

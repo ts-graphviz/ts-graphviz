@@ -272,7 +272,7 @@ function entriesOf(
  *
  * ```ts
  * const schema = defineSchema({
- *   types: { style: values.extend<'sketchy'>() },
+ *   types: { style: values.extend('sketchy') },
  *   graph: { hoge: attr<string>() },
  *   node: {
  *     'data-id': attr<number>(),
@@ -300,9 +300,10 @@ function entriesOf(
  * the others do.
  *
  * @throws TypeError (`TSG_ERR_INVALID_SCHEMA`) for anything else: a part not
- * listed above, an entry not created by `attr` or `values`, a value type
- * that is not one of {@link ValueTypes}, `attr` in `types`, or `cluster`
- * in `subgraph` or `cluster`.
+ * listed above, an entry not created by `attr` or `values`, a getter in
+ * place of a value, a value type that is not one of {@link ValueTypes},
+ * `attr` in `types`, an attribute without a name or with NUL in its name,
+ * or `cluster` in `subgraph` or `cluster`.
  * @group Schema
  */
 export function defineSchema<const S extends Schema>(
