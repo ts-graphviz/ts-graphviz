@@ -19,7 +19,7 @@ description: ts-graphviz 的版本控制策略。
 
 ## 支持的主版本 {#supported-major-versions}
 
-只支持最新的主版本。错误修复、安全修复和新功能都只提供给最新的主版本。新的主版本发布后，之前的主版本不再受支持。如果你在使用之前的主版本，请升级；变更内容见[迁移指南](/docs/ts-graphviz/migration-guides/v3-to-v4)。
+只支持最新的主版本。错误修复、安全修复和新功能都只提供给最新的主版本。新的主版本发布后，之前的主版本不再受支持。如果你在使用之前的主版本，请升级；变更内容见[迁移指南](../99-migration-guides/v3-to-v4/index.md)。
 
 ---
 
@@ -34,6 +34,13 @@ description: ts-graphviz 的版本控制策略。
 :::tip
 对于 TypeScript 项目，我们建议固定 **ts-graphviz** 的次版本，以控制升级时间和兼容性测试。
 :::
+
+### 支持的 TypeScript 版本 {#supported-typescript-versions}
+
+- **v4 需要 TypeScript 5.0 或更高版本。** 提高这一最低版本时，会在做出该变更的次版本的发布说明中公布。
+- CI 对已发布的包（按从 tarball 安装的状态）用最低版本（5.0）、TypeScript 6 和 TypeScript 7 进行类型检查。每个版本都用 `moduleResolution` 的 `node16`、`nodenext` 和 `bundler`（包括适配器的 `browser` 和 `deno` 条件），以及 `strict`、`exactOptionalPropertyTypes` 和 `skipLibCheck: false` 进行检查。
+- 这些包只提供 ES 模块。从 CommonJS 使用 `require()` 时，需要 TypeScript 5.8 或更高版本（`module: nodenext`）或 5.9 或更高版本（`module: node20`）才能通过类型检查。
+- 使用 TypeScript 5.0 时，请使用仍然支持它的 `@types/node`（`ts5.0` dist-tag，`npm install -D @types/node@ts5.0`）；最新的 `@types/node` 需要 TypeScript 5.1 或更高版本。
 
 ---
 

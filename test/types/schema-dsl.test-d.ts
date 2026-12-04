@@ -1,5 +1,7 @@
 import {
   type Attribute,
+  type AttributeAssignmentDSL,
+  type AttributeAssignmentModel,
   Digraph,
   type DotValue,
   type DSL,
@@ -92,6 +94,49 @@ describe('the DSL of a model of a schema', () => {
     e.dir = 'sideways';
     // @ts-expect-error a node attribute of the schema
     e['data-id'];
+  });
+
+  it('writes a graph attribute of the schema as an assignment', () => {
+    g.hoge = 'x';
+    g.rankdir = 'LR';
+    // @ts-expect-error the schema makes hoge a string
+    g.hoge = 1;
+    // @ts-expect-error a node attribute of the schema
+    g['data-id'] = 1;
+    g.subgraph('cluster_a', (c) => {
+      c.team = 'core';
+      c.lane = 1;
+      // @ts-expect-error not one of the teams
+      c.team = 'sales';
+      // @ts-expect-error a graph attribute of the schema, not a subgraph's
+      c.hoge = 'x';
+    });
+    // On the model, the assignment keeps the key and the schema's type.
+    const model = modelOf(g);
+    const assignment = model.addAttributeAssignment('hoge', 'x');
+    expectTypeOf(assignment).toEqualTypeOf<
+      AttributeAssignmentModel<'hoge', string>
+    >();
+    // @ts-expect-error the schema makes hoge a string
+    model.addAttributeAssignment('hoge', 1);
+    // @ts-expect-error a node attribute of the schema
+    model.addAttributeAssignment('data-id', 1);
+    expectTypeOf(model.getAttribute('hoge')).toEqualTypeOf<
+      string | undefined
+    >();
+    // An assignment is a statement of the graph, with a DSL of its own.
+    expectTypeOf<
+      Extract<
+        (typeof model.statements)[number],
+        { $$type: 'AttributeAssignment' }
+      >
+    >().toEqualTypeOf<AttributeAssignmentModel>();
+    const view = dsl(assignment);
+    expectTypeOf(view).toEqualTypeOf<
+      AttributeAssignmentDSL<AttributeAssignmentModel<'hoge', string>>
+    >();
+    expectTypeOf(view.value).toEqualTypeOf<string>();
+    model.removeAttributeAssignment(assignment);
   });
 
   it('types what the statements take and give', () => {
