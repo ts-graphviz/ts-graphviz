@@ -97,7 +97,7 @@ export function createModelKit<
       (merged as Record<keyof ModelClasses, unknown>)[key] = model;
     }
   }
-  // The classes in `classes` decide the instance types.
+  // The classes in `options` decide the instance types.
   return (custom
     ? modelKitOf(merged, schema ?? defaultModelKit.schema)
     : defaultModelKit) as unknown as ModelKit<ResolvedModelTypes<P>>;

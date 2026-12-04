@@ -260,7 +260,7 @@ statements.push(
   `import type { ${[...valueTypeNames].sort(byName).join(', ')} } from './types.js';`,
 );
 
-// per-object key namespaces
+// the keys of each kind of object: export type NodeAttributeKey = ...;
 for (const obj of OBJECTS) {
   const keys = docs
     .filter((a) => a.usedBy.includes(obj.code))
@@ -313,7 +313,7 @@ statements.push(
   ]),
 );
 
-// export interface AttributeValueTypeNames { ... }
+// export type AttributeValueTypeNames = { ... };
 statements.push(
   withDoc(
     `export type AttributeValueTypeNames = {\n${sortedDocs

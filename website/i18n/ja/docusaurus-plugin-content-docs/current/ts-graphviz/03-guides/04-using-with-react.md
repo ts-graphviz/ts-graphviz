@@ -75,7 +75,7 @@ const dot = await fromElement(
 console.log(toDot(dot));
 ```
 
-JSX は、コンポーネントを描画先のルートから型付けできません。そのため型は `createComponents` に渡したキットから、作られるものはルートの `models` から決まります。両方に同じスキーマとクラスを渡してください。
+JSX は、コンポーネントを描画先のルートから型付けできません。そのため型は `createComponents` に渡したキットから、作られるものはルートの `models` から決まります。両方に同じスキーマとクラスを渡してください。`models` にはキットをそのまま渡せます（`{ models: kit }`）。独自クラスを持つキットはこの形で渡してください。`{ models: { schema } }` ではデフォルトのクラスが作られます。
 
 ## `@ts-graphviz/react` を使用するタイミング
 

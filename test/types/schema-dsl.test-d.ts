@@ -141,6 +141,7 @@ describe('the DSL of a model of a schema', () => {
     dsl(either, kit);
     // A node does not create: any kit.
     dsl(new MyNode('a'), defaultModelKit);
+    dsl(new Node('a'), kit);
     dsl(new Subgraph<MySchema>(), kit);
   });
 
