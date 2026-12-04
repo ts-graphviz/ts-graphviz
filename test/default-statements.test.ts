@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import {
+  attr,
   createModelKit,
   Digraph,
   defaultModelKit,
+  defineSchema,
   digraph,
   fromDot,
   LegacyDigraph,
@@ -11,6 +13,7 @@ import {
   modelOf,
   Node,
   toDot,
+  withModelKit,
 } from 'ts-graphviz';
 import * as legacy from 'ts-graphviz/legacy';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -125,6 +128,36 @@ describe('the default classes', () => {
     expect(toDot(G)).toBe(
       'digraph {\n  "a";\n  subgraph "s" {\n    "b";\n    "c";\n  }\n}',
     );
+  });
+});
+
+describe('a graph of a schema', () => {
+  it('takes out the lists it added, typed by the schema', () => {
+    const schema = defineSchema({ node: { tier: attr<'core' | 'edge'>() } });
+    const kit = withModelKit({ schema });
+    const G = kit.digraph((g) => {
+      // Before any other statement: the leading list.
+      const leading = g.node({ tier: 'core' });
+      g.node('a');
+      const later = g.node({ tier: 'edge' });
+      g.node('b');
+      const model = modelOf(g);
+      expect(model.statements).toContain(modelOf(later));
+      model.removeAttributeList(modelOf(later));
+      expect(model.statements).not.toContain(modelOf(later));
+      expect(toDot(model)).toBe(
+        'digraph {\n  node [\n    tier = "core";\n  ];\n  "a";\n  "b";\n}',
+      );
+      model.removeAttributeList(modelOf(leading));
+    });
+    expect(toDot(G)).toBe('digraph {\n  "a";\n  "b";\n}');
+    // On the model: what addAttributeList returns is what it takes.
+    const g = modelOf(G);
+    const list = g.addAttributeList('Node', { tier: 'edge' });
+    expect(list.getAttribute('tier')).toBe('edge');
+    g.removeAttributeList(list);
+    g.removeAttributeList(g.addAttributeList('Edge', {}));
+    expect(toDot(G)).toBe('digraph {\n  "a";\n  "b";\n}');
   });
 });
 
