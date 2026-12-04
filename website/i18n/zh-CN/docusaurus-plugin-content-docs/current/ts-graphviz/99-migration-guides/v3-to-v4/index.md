@@ -57,7 +57,7 @@ TypeScript 会报告其他大多数变化，但这三个仍然能通过编译，
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | 图自身的属性：工厂的参数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（参见第 14 节）；`g.rankdir = 'LR'` 会在执行的位置写出一条图属性赋值（见下文） |
+| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | 图自身的属性：工厂的参数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（参见第 14 节）；`g.rankdir = 'LR'` 会在执行的位置写出一条图属性赋值（参见上文的“图的属性名写出 DOT 语句”） |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'`（或 `modelOf(node).setAttribute(...)`） |
 | `node.attributes.delete('label')` | `delete node.label` 或 `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })`（在其他语句之前） |
@@ -370,7 +370,7 @@ digraph((g) => {
 - 要保持 3.x 的输出，请从 `ts-graphviz/legacy`（使用 3.x 的类和 3.x 对 DOT 的读法的相同 API）导入。把 `legacyModels` 作为模型类传入（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）会合并默认属性语句，并把每条图属性赋值都变成写在最前面的图自身的属性（见下文）；再次声明的节点仍然会替换第一个（第 16 节）。两者都已弃用，将在 v5 中移除。
 - `addAttributeList(kind, attributes)` 返回它添加的列表（DSL 的 `g.node({ ... })` 返回它的 DSL）；保留它即可在之后修改这些默认值，或者把它传给 `removeAttributeList` 以移除该语句。
 - `graph.attributes` 已弃用，将在 v5 中移除：它只是开头的默认值。请改写默认属性语句。
-- 图属性赋值（主体中的 `bgcolor=gray;`）也保持它的位置，成为 `statements` 中的一个 `AttributeAssignmentModel`：Graphviz 把它读作写在该位置的 `graph [bgcolor=gray]`，`toDot` 把它在原处写回为 `bgcolor = "gray";`。3.x 把每条赋值都变成写在最前面的自身属性，因此 `a; graph [bgcolor=red]; bgcolor=gray` 渲染为红色。DSL 请参见第 1 节，`fromDot` 请参见下面的列表。
+- 图属性赋值（主体中的 `bgcolor=gray;`）也保持它的位置，成为 `statements` 中的一个 `AttributeAssignmentModel`：Graphviz 把它读作写在该位置的 `graph [bgcolor=gray]`，`toDot` 把它在原处写回为 `bgcolor = "gray";`。3.x 把每条赋值都变成写在最前面的自身属性，因此 `a; graph [bgcolor=red]; bgcolor=gray` 渲染为红色。DSL 和 `fromDot` 请参见[第 1 节](#1-工厂返回-dot-dsl)。
 
 ## 14. 属性：在每个对象上，使用 DOM 的名称
 

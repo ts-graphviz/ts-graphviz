@@ -57,7 +57,7 @@ const rankdir = g.statements
 
 | 3.x | v4 |
 | --- | --- |
-| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | グラフ自身の属性：ファクトリーの引数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（セクション 14 を参照）。`g.rankdir = 'LR'` は、実行した位置にグラフ属性の代入を書き込みます（下記） |
+| `g.set('rankdir', 'LR')`、`g.get('rankdir')` | グラフ自身の属性：ファクトリーの引数（`digraph('G', { rankdir: 'LR' })`）、`modelOf(g).setAttribute(...)`、`modelOf(g).getAttribute(...)`（セクション 14 を参照）。`g.rankdir = 'LR'` は、実行した位置にグラフ属性の代入を書き込みます（上記の「グラフの属性名は DOT の文を書き込みます」を参照） |
 | `node.attributes.set('label', 'A')` | `node.label = 'A'`（または `modelOf(node).setAttribute(...)`） |
 | `node.attributes.delete('label')` | `delete node.label` または `node.label = undefined` |
 | `g.attributes.node.set('shape', 'box')` | `g.node({ shape: 'box' })`（他の文より前に） |
@@ -370,7 +370,7 @@ digraph((g) => {
 - 3.x の出力を保つには、`ts-graphviz/legacy`（3.x のクラスと 3.x の DOT の読み方を使った同じ API）からインポートしてください。モデルクラスとして `legacyModels` を渡すと（`withModelKit(legacyModels)`、`fromDot(source, { convert: { models: legacyModels } })`）、既定属性の文をマージし、どのグラフ属性の代入も、先頭に書かれるグラフ自身の属性にします（下記）。もう一度宣言されたノードは、この場合も最初のものを置き換えます（セクション 16）。どちらも非推奨で、v5 で削除されます。
 - `addAttributeList(kind, attributes)` は、追加したリストを返します（DSL の `g.node({ ... })` はその DSL を返します）。取っておけば後からその既定値を変更でき、`removeAttributeList` に渡せばその文を取り除けます。
 - `graph.attributes` は非推奨で、v5 で削除されます。これは先頭の既定値だけを指します。代わりに既定属性の文を書いてください。
-- グラフ属性の代入（本体にある `bgcolor=gray;`）もその位置を保ち、`statements` の中の `AttributeAssignmentModel` になります。Graphviz はこれを書かれた位置の `graph [bgcolor=gray]` として読み、`toDot` はその位置に `bgcolor = "gray";` として書き戻します。3.x はどの代入も、先頭に書かれるグラフ自身の属性にしていたので、`a; graph [bgcolor=red]; bgcolor=gray` は赤でレンダリングされました。DSL についてはセクション 1 を、`fromDot` については下のリストを参照してください。
+- グラフ属性の代入（本体にある `bgcolor=gray;`）もその位置を保ち、`statements` の中の `AttributeAssignmentModel` になります。Graphviz はこれを書かれた位置の `graph [bgcolor=gray]` として読み、`toDot` はその位置に `bgcolor = "gray";` として書き戻します。3.x はどの代入も、先頭に書かれるグラフ自身の属性にしていたので、`a; graph [bgcolor=red]; bgcolor=gray` は赤でレンダリングされました。DSL と `fromDot` については[セクション 1](#1-ファクトリーは-dot-dsl-を返す)を参照してください。
 
 ## 14. 属性：すべてのオブジェクトに、DOM の名前で
 
