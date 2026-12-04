@@ -189,9 +189,18 @@ type TypedAttribute<K extends AttributeKey, T> = [
   ? Attribute<K>
   : AttributeValueTypes<SchemaValueTypes<T>>[ValueTypeNamesOf<K>];
 
-/** The built-in keys among `Keys` whose types the changes `T` reach. */
-type ChangedKeys<Keys extends AttributeKey, T> = Keys extends AttributeKey
-  ? [Extract<ValueTypeNamesOf<Keys>, ChangedNames<T>>] extends [never]
+/**
+ * The built-in keys among `Keys` whose types the changes `T` reach. The
+ * changed names are found once, not for each key.
+ */
+type ChangedKeys<Keys extends AttributeKey, T> = KeysUsing<
+  Keys,
+  ChangedNames<T>
+>;
+
+/** The keys among `Keys` whose value type names include one of `Names`. */
+type KeysUsing<Keys extends AttributeKey, Names> = Keys extends AttributeKey
+  ? [Extract<ValueTypeNamesOf<Keys>, Names>] extends [never]
     ? never
     : Keys
   : never;
