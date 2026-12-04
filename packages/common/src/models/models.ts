@@ -408,6 +408,28 @@ export interface DotObjectModel<T extends DotObjectType = DotObjectType> {
 }
 
 /**
+ * The schema of a model, for the types: `'~schema'` is never set at run
+ * time. It names the schema in one place, so that the schema of a model
+ * (as the DOT DSL reads it) is found without comparing the whole model, and
+ * a model of one schema is not one of another (unless that schema's type
+ * is assignable to the other's), whichever attributes they share.
+ *
+ * The core classes have it. A class that implements a model interface
+ * itself, instead of extending a core class, declares it too
+ * (`declare readonly '~schema'?: S;`, or an interface of the class's name
+ * that extends `HasSchema<S>` where the build does not take `declare`
+ * fields): without it, the DSL of the class's models is typed as without a
+ * schema.
+ *
+ * @typeParam S - The schema of the model.
+ * @group Models
+ */
+export interface HasSchema<S extends Schema = EmptySchema> {
+  /** Type only: never present at run time. */
+  readonly '~schema'?: S;
+}
+
+/**
  * @group Models
  */
 export interface HasComment {
@@ -649,7 +671,8 @@ export interface Port {
  * @group Models
  */
 export interface NodeModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments,
     Attributes<NodeAttributeKey, SchemaAttributeTypes<S, 'node'>>,
     HasAttributes<NodeAttributeKey, SchemaAttributeTypes<S, 'node'>>,
@@ -669,7 +692,8 @@ export interface NodeModel<S extends Schema = EmptySchema>
  * @group Models
  */
 export interface EdgeModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments,
     Attributes<EdgeAttributeKey, SchemaAttributeTypes<S, 'edge'>>,
     HasAttributes<EdgeAttributeKey, SchemaAttributeTypes<S, 'edge'>>,
@@ -795,7 +819,8 @@ export interface GraphBaseModel<
   T extends DotObjectType = DotObjectType,
   K extends AttributeKey = AttributeKey,
   S extends Schema = EmptySchema,
-> extends HasComment,
+> extends HasSchema<S>,
+    HasComment,
     HasComments<CommentPosition>,
     Attributes<K, GraphSchemaAttributeTypes<T, S>>,
     DotObjectModel<T> {
@@ -936,6 +961,16 @@ export interface GraphBaseModel<
   /** Remove a graph attribute assignment from the graph. */
   removeAttributeAssignment(assignment: AttributeAssignmentModel): void;
   /**
+   * Remove a default attribute statement that
+   * {@link GraphBaseModel.addAttributeList} returned. One in
+   * {@link GraphBaseModel.statements} is taken out; a leading one (which
+   * every graph has, and the deprecated classes of `legacyModels` return
+   * for each) loses its attributes and comments, so it writes nothing:
+   * those of every statement merged into it. Anything else is left as it
+   * is.
+   */
+  removeAttributeList(list: StatementAttributeListModel<S>): void;
+  /**
    * The subgraphs in the graph, in the order they were added; a new array
    * each time. As in DOT, a subgraph may be declared more than once.
    */
@@ -1014,7 +1049,8 @@ export interface RootGraphModel<S extends Schema = EmptySchema>
  * @group Models
  */
 export interface DotModel<S extends Schema = EmptySchema>
-  extends HasComment,
+  extends HasSchema<S>,
+    HasComment,
     HasComments<'leading' | 'end'>,
     DotObjectModel<'Dot'> {
   /** Root graphs in the order they appear in the source. */

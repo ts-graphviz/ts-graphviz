@@ -62,10 +62,10 @@ g.addEdge(new Edge([a, b]));
 | --- | --- |
 | `id` | 根图、子图或节点的名字（DOT 中的 ID） |
 | `getNodes()`、`getEdges()`、`getSubgraphs()` | 按顺序返回图中的节点、边和子图（每次一个新数组）；`getNodes()` 返回的是节点语句，不包括只出现在边中的节点（参见[常见问题](./01-dot-dsl.md#只出现在边中的节点不在-getnodes-里)） |
-| `statements` | 按添加顺序排列的节点、边、子图、图属性赋值以及开头之外的默认属性语句，`toDot` 按此顺序输出；图自身的属性和开头的默认值写在它们之前 |
+| `statements` | 按添加顺序排列的节点、边、子图、图属性赋值以及开头之外的默认属性语句，`toDot` 按此顺序输出；开头的默认值写在它们之前 |
 | `getNodes(id)`、`getSubgraphs(id)` | 按声明顺序获取以该 id 声明的节点或子图；与 DOT 一样，`a; b; a [color=red]` 声明了两次 `a`，每次声明都是一个独立的节点模型 |
 | `existNode(id)`、`existEdge(edge)`、`existSubgraph(subgraph)` | 图中是否存在 |
-| `removeNode(nodeOrId)`、`removeEdge(edge)`、`removeSubgraph(subgraph)` | 移除 |
+| `removeNode(nodeOrId)`、`removeEdge(edge)`、`removeSubgraph(subgraph)`、`removeAttributeList(list)` | 移除 |
 | `addAttributeList(kind, attributes)` | 在当前位置添加一条默认属性语句（`node [...]` 等）并返回它 |
 | `addAttributeAssignment(key, value)`、`removeAttributeAssignment(assignment)` | 把图属性赋值（`color=blue;`）作为最后一条语句添加并返回它；移除它 |
 
@@ -142,6 +142,8 @@ console.log(toDot(g));
 ```
 
 在其他任何语句之前添加的语句会并入开头的默认值。`attributes`（`attributes.node` 等）已弃用：它只表示开头的默认值。
+
+`removeAttributeList(list)` 把 `addAttributeList` 返回的列表从 `statements` 中移除。开头的列表仍属于该图，因此会被清空（属性和注释），不再输出任何内容；同一种类的开头语句是同一个列表，因此它们会全部被清空。
 
 ## 图属性赋值
 

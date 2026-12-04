@@ -117,6 +117,7 @@ try {
 | unbalanced HTML-like markup | `RangeError` | `TSG_ERR_INVALID_HTML_LIKE` |
 | `ArrowType.build()` given a shape Graphviz does not have, no shapes or more than four, or `none` last after another | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | edge with fewer than two targets or a malformed target | `TypeError` (was a bare `Error`) | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| string edge target with more than three `:`-separated parts, or a third part that is not a compass point (`'a:b:c:d'`, `'a:p:north'`; 3.x dropped the extra part) | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | port containing `:` | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | attribute list kind other than `Graph`, `Node`, `Edge` | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | graph attribute assignment with a key that is not a string, or a `null` / `undefined` value | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
@@ -188,19 +189,42 @@ The attribute keys, their documentation and value types in `@ts-graphviz/common`
 - `tailclip` is `boolean` (was `Point`); `tail_lp` is `Point` (was `string`).
 - `ArrowType` (`arrowhead`, `arrowtail`) takes only the modifiers each shape takes in [Graphviz's table](https://graphviz.org/doc/info/arrows.html): `ldot`, `ocrow` and a two-shape name ending in `none` (`dotnone`) are type errors. Names of three or four shapes are made with `ArrowType.build()`, which checks each shape: `ArrowType.build('obox', 'ltee', 'vee')`. To find the names that changed, search for `arrowhead` and `arrowtail`.
 
-The augmentation points (`Attribute.$keys`, `Attribute.$types`, `EdgeAttributeKey.$values`, …) are unchanged.
+**Global type augmentation is removed.** The `$` interfaces that `declare module '@ts-graphviz/common'` extended (`Attribute.$keys`, `Attribute.$types`, `EdgeAttributeKey.$values` and the other `*AttributeKey.$values`, `Style.$styleItem`, `Color.$colors`, `ArrowType.$shape`, `Compass.$values`, …), `$keywords`, `$keywordsValidation` and the `$exclude` interfaces are gone, and so are the `.values` aliases (`EdgeAttributeKey.values`, `Compass.values`, …): the types themselves are the unions. Attributes and value types of your own go in a schema, which types the models of one kit only:
+
+```ts no-check
+// 3.x
+import { $keywords } from '@ts-graphviz/common';
+declare module '@ts-graphviz/common' {
+  export namespace GraphAttributeKey {
+    export interface $values extends $keywords<'hoge'> {}
+  }
+  export namespace Attribute {
+    export interface $keys extends $keywords<'hoge'> {}
+    export interface $types { hoge: string }
+  }
+}
+const g = digraph((g) => { g.hoge = 'fuga'; });
+
+// v4
+const schema = defineSchema({ graph: { hoge: attr<string>() } });
+const { digraph } = withModelKit({ schema });
+const g = digraph((g) => { g.hoge = 'fuga'; });
+```
+
+A value enumeration extended with `declare module` (`Style.$styleItem`, `Color.$colors`, `ArrowType.$shape`, …) becomes `types: { style: values.extend('my-style') }` (or `color`, `arrowType`, …) in the schema. Names given as arguments are there at run time too, for `sanitize` and the adapter; a type argument (`values.extend<'my-style'>()`) types them only. `ArrowType.build` takes the shapes Graphviz draws only, as Graphviz has no arrow shapes of your own; a name extended through `ArrowType.$shape` is written as a string on an attribute whose `arrowType` the schema extends (`types: { arrowType: values.extend('myarrow') }`). Search your code for `declare module '@ts-graphviz/common'`: importing `$keywords` no longer compiles, but a block that does not import it compiles and adds nothing. `PackMode` no longer refers to the misspelt `PickMode` namespace, which is gone. The AST's `AttributeASTNode` and `AttributeASTProperties` take any string as their key by default (`AttributeASTNode<T extends string = string>`), as DOT does.
 
 ## 8. `@ts-graphviz/ast`
 
 - Leaf nodes (`Literal`, `Attribute`, `Comment`, `NodeRef`) have no `children` and extend `ASTBaseNode` directly; `ASTBaseParentNode` is only for statement containers. `NodeRefList` keeps its references in `refs`, and `ASTChildNode<T>` resolves to `NodeRefASTNode` for it and to `never` for leaves. `location` is absent (not `null`) outside the parser. `createElement` keeps its three-argument form.
 - The `*ASTPropaties` types are spelled `*ASTProperties`.
-- **Graphs keep their contents in order**: `GraphBaseModel.statements` lists nodes, edges and subgraphs in the order they were added, and `toDot` writes them in that order (after the graph's attributes and leading default attribute lists; a default attribute list added after other statements is one of the statements, in its place) instead of all nodes, then subgraphs, then edges. Node order affects Graphviz's layout, so DOT read with `fromDot` now renders as its source did; a program that interleaves `node()` and `edge()` gets DOT in its own order. Custom classes implementing `GraphBaseModel` directly must add `statements` and `addAttributeList`. `ModelsContext`, `GraphBaseModel`, `RootGraphModel`, `SubgraphModel`, the constructor types and the model factories take an optional type parameter describing the model classes (`ModelTypes`, inferred by `createModelsContext` / `withContext` / `fromDot` with `convert.models`), so custom classes show in the types of `node()`, `edge()`, `subgraph()` and their callbacks; code that does not use custom classes sees the same types as before. Default attribute statements keep their place too (section 13).
+- **Graphs keep their contents in order**: `GraphBaseModel.statements` lists nodes, edges and subgraphs in the order they were added, and `toDot` writes them in that order (after the graph's attributes and leading default attribute lists; a default attribute list added after other statements is one of the statements, in its place) instead of all nodes, then subgraphs, then edges. Node order affects Graphviz's layout, so DOT read with `fromDot` now renders as its source did; a program that interleaves `node()` and `edge()` gets DOT in its own order. Custom classes implementing `GraphBaseModel` directly must add `statements`, `addAttributeList` and `removeAttributeList`. `ModelKit`, `GraphBaseModel`, `RootGraphModel`, `SubgraphModel`, the constructor types and the model factories take an optional type parameter describing the model classes (`ModelTypes`, inferred by `createModelKit` / `withModelKit` / `fromDot` with `convert.models`), so custom classes show in the types of `node()`, `edge()`, `subgraph()` and their callbacks; code that does not use custom classes sees the same types as before. Default attribute statements keep their place too (section 13).
 - The `startRule` option of `parse` and of `fromDot`'s `parse` is named `as`, typed by it (`ParseResultByRule[R]`; a union gives the union of the results): `parse(s, { startRule: 'Edge' })` → `parse(s, { as: 'Edge' })`, `fromDot(s, { parse: { startRule: 'Node' } })` → `fromDot(s, { parse: { as: 'Node' } })`. `startRule` keeps working, deprecated, and is removed in v5.
 - `DotSyntaxError` has a `location` (`{ start, end }` with `offset`, `line`, `column`), or `undefined` when the error is not at a place (an input over `maxInputSize` or `maxASTNodes`), and a `limit`: the parse option whose limit the source exceeded (`'maxInputSize'`, `'maxASTNodes'`, `'maxNestingDepth'`, `'maxHtmlNestingDepth'` or `'maxEdgeChainDepth'`), or `undefined` for any other syntax error. Every DOT the parser refuses has the one code `TSG_ERR_DOT_SYNTAX`; read `limit` to tell a source that is too large or too deep (report it as such, or raise that option for trusted input) from a syntax error. Its `code`, `location` and `limit` are the contract; the message text and `cause` (the parser's internal error) are not and may change in any release, so do not read positions or limits from `cause`.
 - Comments inside statements parse and are kept on the nearest node as `leadingComments` / `trailingComments` / `danglingComments`; code that walks every property of AST nodes will now also meet these arrays of `Comment` nodes. Locations of statements without `;` end at their last token.
 - **Edge targets are what Graphviz has**: `EdgeTargetASTNode` is `NodeRef` (`a:p`), `NodeRefList` (`a:p, b` — a comma list, ports kept) or `Subgraph` (`{ a b }`, `subgraph s { ... }` with any statements; the target is every node in it). `NodeRefGroup` is gone: `{a b}` parses as an anonymous `Subgraph` of `Node` statements, whose ports Graphviz always ignored. `toDot` writes a model group with a port or compass point as a comma list, so the ports now reach Graphviz (they were silently dropped inside `{...}`); groups without ports are still written `{a b}`. The parser also reads comma lists (`a, b -> c`, `a, b [shape=box];`) and subgraphs as edge targets, and the location of an edge without `;` no longer includes the whitespace after it.
 - `Literal`'s `quoted: boolean | 'html'` is replaced by `kind: 'bare' | 'quoted' | 'html'` (`LiteralKind`): `quoted: false` → `kind: 'bare'`, `quoted: true` → `kind: 'quoted'`, `quoted: 'html'` → `kind: 'html'`. The old field mixed how a string is written (bare or quoted, which Graphviz reads the same) with what it is (an HTML-like value), and `if (literal.quoted)` was also true for HTML strings.
 - A quoted `Literal` holds the raw source text (escape sequences intact) and `stringify` writes it back verbatim; escaping and unescaping happen in the model ⇄ AST conversion.
+- `stringify` writes a bare `Literal` (`quoted: false` in 3.x) without quotes only when it is one ID. A DOT keyword (`edge`, `Node`, …), a numeral followed by letters (`1abc`), an empty string, a value with spaces or `$`, or any other text that is not one identifier or numeral is written quoted. 3.x quoted most of these too, but wrote a keyword, a numeral followed by letters and an identifier with `$` as they were: Graphviz reads a keyword as the start of a statement, `1abc` as two IDs and `$` as a syntax error.
 - The `maxNestingDepth` print option is removed: `stringify` prints an AST of any depth. The `maxNestingDepth` parse option (default 100) is unchanged.
 
 Parser fixes you may notice: all compass points parse (`ne`, `sw`, `c`, `_`, and `a:n` as a compass point), bare identifiers may contain any non-ASCII character, and raw newlines inside quoted strings survive `stringify`.
@@ -343,7 +367,7 @@ digraph((g) => {
 
   Every default attribute statement of a kind added before any other statement joins these same leading defaults, so it is not a later one that overrides them. On a model, `addAttributeList('Node', {})` does the same, called before any other statement is added. A graph read with `fromDot` already has its statements, so write such defaults first in the DOT source. `graph [...]` is different: written after the graph's own attributes, it overrides them.
 - To keep the 3.x output, import from `ts-graphviz/legacy` (the same API with the 3.x classes and the 3.x reading of DOT). Passing `legacyModels` as the model classes (`withModelKit(legacyModels)`, `fromDot(source, { convert: { models: legacyModels } })`) merges the default attribute statements, but keeps v4's graph attribute assignments (below). Both are deprecated and removed in v5.
-- `addAttributeList(kind, attributes)` returns the list it adds (the DSL's `g.node({ ... })` returns its DSL); keep it to change those defaults later.
+- `addAttributeList(kind, attributes)` returns the list it adds (the DSL's `g.node({ ... })` returns its DSL); keep it to change those defaults later, or pass it to `removeAttributeList` to take the statement out.
 - `graph.attributes` is deprecated, removed in v5: it is the leading defaults only. Write a default attribute statement instead.
 - A graph attribute assignment (`bgcolor=gray;` in a body) keeps its place too, as an `AttributeAssignmentModel` in `statements`: Graphviz reads it as `graph [bgcolor=gray]` where it is written, and `toDot` writes it back as `bgcolor = "gray";` there. 3.x made every one an own attribute, written first, so `a; graph [bgcolor=red]; bgcolor=gray` rendered red. See section 1 for the DSL, and the list below for `fromDot`.
 

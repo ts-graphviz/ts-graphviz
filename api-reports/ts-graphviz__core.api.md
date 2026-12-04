@@ -64,6 +64,7 @@ export declare class Digraph<S extends Schema = EmptySchema> extends RootGraph<S
   get directed(): boolean;
 }
 
+export interface Dot<S extends Schema = EmptySchema> extends HasSchema<S> {}
 export declare class Dot<S extends Schema = EmptySchema> implements DotModel<S> {
   #private;
   get $$type(): "Dot";
@@ -79,6 +80,7 @@ export declare class Dot<S extends Schema = EmptySchema> implements DotModel<S> 
   removeGraph(graph: RootGraphModel<S>): void;
 }
 
+export interface Edge<S extends Schema = EmptySchema> extends HasSchema<S> {}
 export declare class Edge<S extends Schema = EmptySchema> extends AttributesBase<EdgeAttributeKey, SchemaAttributeTypes<S, "edge">> implements EdgeModel<S> {
   #private;
   get $$type(): "Edge";
@@ -96,6 +98,7 @@ export declare class Graph<S extends Schema = EmptySchema> extends RootGraph<S> 
   get directed(): boolean;
 }
 
+export interface GraphBase<T extends DotObjectType, K extends AttributeKey = AttributeKey, S extends Schema = EmptySchema> extends HasSchema<S> {}
 export declare abstract class GraphBase<T extends DotObjectType, K extends AttributeKey = AttributeKey, S extends Schema = EmptySchema> extends AttributesBase<K, GraphSchemaAttributeTypes<T, S>> implements GraphBaseModel<T, K, S> {
   #private;
   abstract get $$type(): T;
@@ -132,6 +135,7 @@ export declare abstract class GraphBase<T extends DotObjectType, K extends Attri
   removeNode(node: NodeModel<S> | string): void;
   removeEdge(edge: EdgeModel<S>): void;
   removeSubgraph(subgraph: SubgraphModel<S>): void;
+  removeAttributeList(list: StatementAttributeListModel<S>): void;
   getNodes(): NodeModel<S>[];
   getNodes(id: string): NodeModel<S>[];
   getEdges(): EdgeModel<S>[];
@@ -172,6 +176,7 @@ export declare class LegacySubgraph<S extends Schema = EmptySchema> extends Subg
   get subgraphs(): ReadonlyArray<SubgraphModel<S>>;
 }
 
+export interface Node<S extends Schema = EmptySchema> extends HasSchema<S> {}
 export declare class Node<S extends Schema = EmptySchema> extends AttributesBase<NodeAttributeKey, SchemaAttributeTypes<S, "node">> implements NodeModel<S> {
   #private;
   readonly id: string;
@@ -206,7 +211,7 @@ export declare class Subgraph<S extends Schema = EmptySchema> extends GraphBase<
   isSubgraphCluster(): boolean;
 }
 
-export declare function createModelKit<const P extends Partial<ModelClasses> = Record<never, never>>(classes?: P): ModelKit<ResolvedModelTypes<P>>;
+export declare function createModelKit<const P extends ModelKitOptions = Record<never, never>>(options?: ModelKitOptionsOf<P>): ModelKit<ResolvedModelTypes<P>>;
 
 export declare const defaultModelKit: ModelKit;
 

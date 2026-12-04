@@ -62,10 +62,10 @@ g.addEdge(new Edge([a, b]));
 | --- | --- |
 | `id` | ルートグラフ、サブグラフ、ノードの名前（DOT での ID） |
 | `getNodes()`、`getEdges()`、`getSubgraphs()` | グラフのノード、エッジ、サブグラフを順に並べた新しい配列。`getNodes()` が返すのはノード文で、エッジにだけ出てくるノードは含みません（[よくある質問](./01-dot-dsl.md#エッジにだけ出てくるノードが-getnodes-に入らない)を参照） |
-| `statements` | グラフのノード、エッジ、サブグラフ、グラフ属性の代入、先頭以外の既定属性の文を追加した順に並べたもの。`toDot` はこの順に書き出します。グラフ自身の属性と先頭の既定値はその前に書き出されます |
+| `statements` | グラフのノード、エッジ、サブグラフ、グラフ属性の代入、先頭以外の既定属性の文を追加した順に並べたもの。`toDot` はこの順に書き出します。先頭の既定値はその前に書き出されます |
 | `getNodes(id)`、`getSubgraphs(id)` | その id で宣言されたノードやサブグラフを、宣言の順に得る。DOT と同じく `a; b; a [color=red]` は `a` を 2 度宣言し、宣言ごとに別のノードモデルになる |
 | `existNode(id)`、`existEdge(edge)`、`existSubgraph(subgraph)` | グラフにあるかどうか |
-| `removeNode(nodeOrId)`、`removeEdge(edge)`、`removeSubgraph(subgraph)` | 取り除く |
+| `removeNode(nodeOrId)`、`removeEdge(edge)`、`removeSubgraph(subgraph)`、`removeAttributeList(list)` | 取り除く |
 | `addAttributeList(kind, attributes)` | 既定属性の文（`node [...]` など）をその位置に追加して返す |
 | `addAttributeAssignment(key, value)`、`removeAttributeAssignment(assignment)` | グラフ属性の代入（`color=blue;`）を最後の文として追加して返す。取り除く |
 
@@ -142,6 +142,8 @@ console.log(toDot(g));
 ```
 
 他のどの文よりも前に追加した文は、先頭の既定値に加わります。`attributes`（`attributes.node` など）は非推奨です。これは先頭の既定値だけを指します。
+
+`removeAttributeList(list)` は、`addAttributeList` が返したリストを `statements` から取り除きます。先頭のリストはグラフのものとして残るので、代わりに空にされ（属性とコメント）、何も出力しなくなります。同じ種類の先頭の文は 1 つのリストなので、そのすべてが空になります。
 
 ## グラフ属性の代入
 

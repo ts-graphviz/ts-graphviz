@@ -1,9 +1,4 @@
-import type {
-  ASTType,
-  AttributeKey,
-  CommentKind,
-  Compass,
-} from '@ts-graphviz/common';
+import type { ASTType, CommentKind, Compass } from '@ts-graphviz/common';
 
 /**
  * The kind of a comment: `Block`, `Slash` or `Macro` (the same kinds as a
@@ -127,7 +122,8 @@ export interface LiteralASTProperties<T extends string = string>
  * The kinds of DOT ID a {@link LiteralASTNode} can be:
  *
  * - `'bare'`: an identifier or a numeral, written without quotes (`a`,
- *   `-1.5`);
+ *   `-1.5`); a value that is not one (a keyword such as `edge`, `1abc`) is
+ *   written quoted, which Graphviz reads as the same string;
  * - `'quoted'`: a double-quoted string; `value` is the text between the
  *   quotes as written, escape sequences intact;
  * - `'html'`: an HTML-like string; `value` is the markup between the outer
@@ -197,9 +193,12 @@ export interface NodeRefListASTProperties extends ASTCommonProperties {}
 
 /**
  * AttributeASTProperties interface defines the properties of an {@link AttributeASTNode}.
+ *
+ * @typeParam T - The key: any string by default, as DOT has it; an
+ * attribute of a schema is one too.
  * @group AST
  */
-export interface AttributeASTProperties<T extends AttributeKey = AttributeKey>
+export interface AttributeASTProperties<T extends string = string>
   extends ASTCommonProperties {
   key: LiteralASTNode<T>;
   value: LiteralASTNode;
@@ -312,7 +311,7 @@ export interface GraphASTNode
  * AttributeASTNode is a type of AST node that represents an attribute.
  * @group AST
  */
-export interface AttributeASTNode<T extends AttributeKey = AttributeKey>
+export interface AttributeASTNode<T extends string = string>
   extends ASTBaseNode,
     AttributeASTProperties<T> {
   type: 'Attribute';
