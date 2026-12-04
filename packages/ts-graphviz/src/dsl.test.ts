@@ -464,8 +464,9 @@ describe('DOT statements', () => {
     const node = call('node', 'a', undefined, callback);
     expect(callback).toHaveBeenCalledWith(node);
     const subgraph = call('subgraph', undefined, { rank: 'same' }, callback);
-    expect(modelOf(subgraph as typeof g).id).toBeUndefined();
-    expect({ ...(subgraph as object) }).toStrictEqual({ rank: 'same' });
+    const model = modelOf(subgraph as typeof g) as unknown as Subgraph;
+    expect(model.id).toBeUndefined();
+    expect(model.getAttribute('rank')).toBe('same');
     expect(callback).toHaveBeenLastCalledWith(subgraph);
   });
 

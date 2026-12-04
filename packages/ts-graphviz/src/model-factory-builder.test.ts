@@ -81,7 +81,7 @@ describe.each([
     const callback = vi.fn();
     const g = factory(undefined, { [_.label]: 'Test label' }, callback);
     expect(modelOf(g).id).toBeUndefined();
-    expect({ ...g }).toStrictEqual({ [_.label]: 'Test label' });
+    expect(modelOf(g).getAttribute(_.label)).toBe('Test label');
     expect(callback).toHaveBeenCalledWith(g);
     expect(modelOf(g).strict).toStrictEqual(strict);
   });
