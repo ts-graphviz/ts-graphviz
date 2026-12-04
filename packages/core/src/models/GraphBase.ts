@@ -257,6 +257,10 @@ export abstract class GraphBase<
    * in the order they first are: the attributes behave as an
    * insertion-ordered map, as other objects' do. The constructor's attributes are such assignments, in their
    * order. `fromModel` writes no attributes apart: they are statements.
+   *
+   * The constructor reads it, so a subclass overrides it with a getter that
+   * returns a constant value: a class field is assigned after `super()`,
+   * too late for the constructor's attributes.
    */
   public get attributesInStatements(): boolean {
     return true;

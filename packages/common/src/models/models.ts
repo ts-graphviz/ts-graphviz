@@ -859,6 +859,10 @@ export interface GraphBaseModel<
    * Then the attribute methods read and write those statements, and
    * `fromModel` writes no attributes apart. `false` for the deprecated
    * classes of `legacyModels`.
+   *
+   * It is read while the graph is constructed, so a class implements it as
+   * a getter that returns a constant value: a class field assigned after
+   * `super()` is too late for the constructor's attributes.
    */
   readonly attributesInStatements: boolean;
   /**
