@@ -8,19 +8,29 @@ description: 在项目中有效使用 ts-graphviz 的最佳实践。
 利用 TypeScript 的接口和类型以获得更好的类型安全。
 
 ```typescript
+import {
+  type DSL,
+  digraph,
+  type RootGraphModel,
+  type SubgraphModel,
+} from 'ts-graphviz';
+
 interface CustomNodeOptions {
   id: string;
   label: string;
   color?: string;
 }
 
-function addCustomNodes(g, nodes: CustomNodeOptions[]) {
+function addCustomNodes(
+  g: DSL<RootGraphModel | SubgraphModel>,
+  nodes: CustomNodeOptions[],
+) {
   nodes.forEach((node) => {
     g.node(node.id, { label: node.label, color: node.color });
   });
 }
 
-// 用法
+// Usage
 const nodes = [
   { id: 'A', label: 'Node A', color: 'red' },
   { id: 'B', label: 'Node B' },
