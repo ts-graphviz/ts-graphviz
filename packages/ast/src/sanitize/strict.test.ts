@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sanitize } from './sanitize.js';
+import { strictAttributeProblem } from './strict.js';
 
 const strict = (dot: string) =>
   sanitize(dot, { policy: 'strict', format: 'svg' });
@@ -53,5 +54,29 @@ describe('sanitize with the strict policy', { tags: ['SM-7'] }, () => {
     expect(() =>
       sanitize('digraph { a [foo="x"] }', { format: 'svg' }),
     ).not.toThrow();
+  });
+});
+
+describe('strictAttributeProblem', { tags: ['SM-7'] }, () => {
+  const unknown = 'is not a Graphviz attribute';
+
+  it('takes an attribute of a schema, with a value of the strict characters', () => {
+    expect(strictAttributeProblem('tier', 'core', false)).toContain(unknown);
+    expect(strictAttributeProblem('tier', 'core', false, true)).toBeUndefined();
+    expect(strictAttributeProblem('tier', '<x>', false, true)).toContain(
+      'characters outside',
+    );
+  });
+
+  it.each([
+    'image',
+    'imagepath',
+    'fontpath',
+    'shapefile',
+    'stylesheet',
+    '_background',
+  ])('does not take %s, of a schema or not', (name) => {
+    expect(strictAttributeProblem(name, 'x', false)).toContain(unknown);
+    expect(strictAttributeProblem(name, 'x', false, true)).toContain(unknown);
   });
 });
