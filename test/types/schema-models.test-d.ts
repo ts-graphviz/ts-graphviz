@@ -227,7 +227,9 @@ describe('without a schema', () => {
     // The classes are generic, so `new (directed ? Digraph : Graph)()` is
     // not constructable; as constructors of a context they are.
     const Class: RootGraphConstructor = directed ? Digraph : Graph;
-    expectTypeOf(new Class('G', true)).toEqualTypeOf<RootGraphModel>();
+    expectTypeOf(
+      new Class('G', undefined, { strict: true }),
+    ).toEqualTypeOf<RootGraphModel>();
   });
 });
 
@@ -253,6 +255,18 @@ describe('a schema', () => {
         SubgraphModel<MySchema>[]
       >();
     });
+  });
+
+  it('takes the options of a root graph after the attributes of the schema', () => {
+    kit.createDigraph('G', { hoge: 'x' }, { strict: true });
+    kit.createGraph({ hoge: 'x' }, { strict: true });
+    new Digraph<MySchema>('G', { hoge: 'x', rankdir: 'LR' }, { strict: true });
+    // @ts-expect-error not an attribute of the schema's graphs
+    kit.createDigraph('G', { 'data-id': 1 }, { strict: true });
+    // @ts-expect-error attributes are not options, also those of the schema
+    kit.createDigraph('G', undefined, { hoge: 'x' });
+    // @ts-expect-error strict is not an attribute: pass it in the options
+    new Digraph<MySchema>('G', { strict: true });
   });
 
   it('adds node attributes to nodes only', () => {

@@ -82,6 +82,24 @@ describe('a schema with the factories and fromDot', () => {
     ).toEqual(['a', 'b']);
   });
 
+  it('reads the arguments by position with the kit of a schema', () => {
+    const { digraph, strict } = withModelKit({ schema });
+    const G = strict.digraph('G', { hoge: 'x' });
+    expect(modelOf(G).strict).toBe(true);
+    expect(toDot(G)).toBe(
+      ['strict digraph "G" {', '  hoge = "x";', '}'].join('\n'),
+    );
+    const call = digraph as (...args: unknown[]) => unknown;
+    expect(() => call({ hoge: 'x' }, 'G')).toThrow(
+      expect.objectContaining({ code: 'TSG_ERR_INVALID_ARGUMENTS' }),
+    );
+    expect(() =>
+      digraph((g) => {
+        (g.node as (...args: unknown[]) => unknown)({ 'data-id': 1 }, 'a');
+      }),
+    ).toThrow(expect.objectContaining({ code: 'TSG_ERR_INVALID_ARGUMENTS' }));
+  });
+
   it('throws for a schema it does not take', () => {
     expect(() => withModelKit({ schema: { nodes: {} } as never })).toThrow(
       expect.objectContaining({ code: 'TSG_ERR_INVALID_SCHEMA' }),
