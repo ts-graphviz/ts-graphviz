@@ -3,7 +3,11 @@ import {
   type ModelKitOptions,
   ownOptions,
 } from '@ts-graphviz/common';
-import { createModelKit, legacyModels } from '@ts-graphviz/core';
+import {
+  createModelKit,
+  defaultModelKit,
+  legacyModels,
+} from '@ts-graphviz/core';
 
 /**
  * The kits of `ts-graphviz/legacy`. A DSL and `fromDot` with one of them
@@ -19,7 +23,9 @@ export function isLegacyKit(kit: ModelKit): boolean {
 
 /**
  * The kit of `ts-graphviz/legacy` for the classes: those given, and those
- * of `legacyModels` for the kinds left out.
+ * of `legacyModels` for the kinds left out. Never the default kit itself:
+ * given the default classes for those kinds, a kit of its own with them, so
+ * that what `ts-graphviz` does with the default kit stays as it is.
  */
 export function createLegacyKit(
   classes: ModelKitOptions | undefined,
@@ -28,7 +34,8 @@ export function createLegacyKit(
   for (const [key, model] of Object.entries(ownOptions(classes))) {
     if (model !== undefined) merged[key] = model;
   }
-  const kit = createModelKit(merged as ModelKitOptions);
+  const made = createModelKit(merged as ModelKitOptions);
+  const kit = made === defaultModelKit ? Object.freeze({ ...made }) : made;
   legacyKits.add(kit);
   return kit;
 }
