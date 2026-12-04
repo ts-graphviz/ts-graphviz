@@ -172,7 +172,7 @@ digraph((g) => {
 });
 ```
 
-不继承核心类而是自己实现模型接口的类，要声明它所属的模式：`declare readonly '~schema'?: typeof schema;`（仅用于类型的成员，运行时从不设置）。
+不继承核心类而是自己实现模型接口的类，要声明它所属的模式：`declare readonly '~schema'?: typeof schema;`（仅用于类型的成员，运行时从不设置），或者在构建不接受 `declare` 字段的情况下，声明一个与类同名、继承 `HasSchema<typeof schema>` 的接口。没有它，其模型的 DSL 会按没有模式的情况确定类型。
 
 ### 保持在原位的默认属性语句
 
