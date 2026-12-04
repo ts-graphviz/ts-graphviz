@@ -34,7 +34,7 @@ export interface CommonOptions<S extends Schema = EmptySchema> {
   y?: boolean;
   signal?: AbortSignal;
   maxOutputSize?: number;
-  sanitize?: boolean | SanitizeOptions;
+  sanitize?: boolean | Omit<SanitizeOptions, "schema">;
 }
 
 export interface FdpOptions {

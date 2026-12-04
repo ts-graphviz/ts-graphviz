@@ -286,9 +286,8 @@ export interface CommonOptions<S extends Schema = EmptySchema> {
    * (`isFormat` / `isLayout` still answer for the documented names only).
    * Its attributes type `attributes`, and `sanitize` takes it: the strict
    * policy allows its attributes on the kind of object it gives them to,
-   * and both policies its style names (unless
-   * the `sanitize` options name a schema of their own, which is used
-   * instead).
+   * and both policies its style names. The `sanitize` option does not
+   * take a schema: pass it here.
    *
    * **This is trusted configuration defined in your application code. Do
    * not derive it from end-user input.** It is checked as `defineSchema`
@@ -333,13 +332,15 @@ export interface CommonOptions<S extends Schema = EmptySchema> {
    * Graphviz defines, with plain values. The adapter rejects any other
    * value, a `policy` other than `'default'` / `'strict'`, and parser
    * limits that are not non-negative numbers (finite, for the depth
-   * limits).
+   * limits). The options object does not take `schema` (a
+   * `TSG_ERR_INVALID_OPTION` error): pass the schema as the `schema`
+   * option.
    *
    * Set `false` only for sources you trust, e.g. to render your own images.
    *
    * @default true
    */
-  sanitize?: boolean | SanitizeOptions;
+  sanitize?: boolean | Omit<SanitizeOptions, 'schema'>;
 }
 
 /**

@@ -86,19 +86,29 @@ describe('a custom format while sanitize is on', { tags: ['SM-4'] }, () => {
     expect(sourceToRender(dot, { format: 'mp4', sanitize: false })).toBe(dot);
   });
 
-  it('is checked with the schema of the sanitize options when they name one', () => {
+  it('is checked with the schema option only, not one in the sanitize options', () => {
     const own = defineSchema({ node: { tier: attr<string>() } });
     const dot = 'digraph { a [tier=core] }';
     const strict = { policy: 'strict' as const };
     expect(
       sourceToRender(dot, { schema: own, sanitize: strict, format: 'svg' }),
     ).toContain('tier');
+    // Without a schema in the sanitize options: as before.
     expect(() =>
+      sourceToRender(dot, { sanitize: strict, format: 'svg' }),
+    ).toThrow(expect.objectContaining({ code: 'TSG_ERR_UNSAFE_DOT' }));
+    // A schema in the sanitize options is not read.
+    const withSchema = (schema: unknown) =>
+      ({ ...strict, schema }) as typeof strict;
+    expect(
       sourceToRender(dot, {
         schema: own,
-        sanitize: { ...strict, schema: defineSchema({}) },
+        sanitize: withSchema(defineSchema({})),
         format: 'svg',
       }),
+    ).toContain('tier');
+    expect(() =>
+      sourceToRender(dot, { sanitize: withSchema(own), format: 'svg' }),
     ).toThrow(expect.objectContaining({ code: 'TSG_ERR_UNSAFE_DOT' }));
   });
 

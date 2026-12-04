@@ -18,7 +18,7 @@ export interface CommonOptions<S extends Schema = EmptySchema> {
   y?: boolean;
   signal?: AbortSignal;
   maxOutputSize?: number;
-  sanitize?: boolean | SanitizeOptions;
+  sanitize?: boolean | Omit<SanitizeOptions, "schema">;
 }
 
 export declare const ERROR_MESSAGE = "@ts-graphviz/adapter cannot be used in browser environments.\n\nThis package requires Graphviz executables which are not available in browsers.\n\nFor browser-based Graphviz rendering, consider these alternatives:\n- @hpcc-js/wasm-graphviz - WebAssembly-based Graphviz for browsers\n- @viz-js/viz - JavaScript port of Graphviz\n\nLearn more: https://github.com/ts-graphviz/ts-graphviz";

@@ -1,5 +1,5 @@
 import { inspect } from 'node:util';
-import { defineSchema, values } from '@ts-graphviz/common';
+import { attr, defineSchema, values } from '@ts-graphviz/common';
 import { describe, expect, it } from 'vitest';
 import { createCommandArgs } from './create-command-args.js';
 import { isFormat, isLayout } from './formats.js';
@@ -317,5 +317,38 @@ describe('the formats and layouts of a schema', { tags: ['SM-4'] }, () => {
       format: 'mp4',
     } as unknown as AnyOptions);
     expect(own.schema).toBe(schema);
+  });
+});
+
+describe('the sanitize options', { tags: ['SM-4'] }, () => {
+  const schema = defineSchema({
+    node: { tier: attr<string>() },
+    types: { style: values.extend('sketchy') },
+  });
+
+  it('do not take a schema: it is the schema option', () => {
+    rejects({ sanitize: { policy: 'strict', schema } }, 'TypeError');
+    rejects({ sanitize: { schema } }, 'TypeError');
+    rejects({ schema, sanitize: { policy: 'strict', schema } }, 'TypeError');
+    rejects({ sanitize: { schema: 5 } }, 'TypeError');
+    rejects({ sanitize: { schema: null } }, 'TypeError');
+  });
+
+  it('are accepted without a schema, beside the schema option', () => {
+    const own = ownAdapterOptions({
+      schema,
+      sanitize: { policy: 'strict', maxASTNodes: 100 },
+    } as unknown as AnyOptions);
+    expect(own.schema).toBe(schema);
+    expect(own.sanitize).toEqual({ policy: 'strict', maxASTNodes: 100 });
+    expect(() =>
+      ownAdapterOptions({ sanitize: { policy: 'strict' } }),
+    ).not.toThrow();
+    // Not given, as for every other option.
+    expect(() =>
+      ownAdapterOptions({
+        sanitize: { policy: 'strict', schema: undefined },
+      } as unknown as AnyOptions),
+    ).not.toThrow();
   });
 });

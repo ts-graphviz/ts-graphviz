@@ -76,10 +76,10 @@ export function sourceToRender(
     schema,
   } = ownOptions(options);
   if (check === false) return dot;
-  // The adapter's schema, unless the sanitize options name one of their own.
+  // The schema is the adapter's only: the sanitize options do not take one.
   const sanitizeOptions = {
-    ...(schema !== undefined && { schema }),
     ...(check === true ? {} : check),
+    schema,
     format,
   };
   if (attributes !== undefined) {

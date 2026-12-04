@@ -215,7 +215,8 @@ const SIZE_LIMITS = ['maxInputSize', 'maxASTNodes'] as const;
  * - The numeric options must be numbers in their range, the flags booleans.
  * - `sanitize` must be a boolean or an options object; its parser limits
  *   must be non-negative numbers (depth limits finite) and `policy` one of
- *   `'default'` / `'strict'`.
+ *   `'default'` / `'strict'`. It takes no `schema`: the schema is the
+ *   `schema` option.
  * - `dotCommand` and `library` are configuration, not data: they are only
  *   checked to be a non-empty string and an array of strings, so a value of
  *   another type is rejected rather than converted. `schema`, configuration
@@ -294,6 +295,11 @@ function checkOptions(own: AnyOptions): void {
   if (sanitize !== undefined && typeof sanitize !== 'boolean') {
     expectObject(sanitize, 'sanitize');
     const limits = sanitize as Record<string, unknown>;
+    if (limits.schema !== undefined) {
+      throw invalidType(
+        'sanitize.schema is not an option of the adapter: pass the schema as the schema option.',
+      );
+    }
     for (const limit of DEPTH_LIMITS) {
       expectNumber(limits[limit], `sanitize.${limit}`, { min: 0 });
     }
