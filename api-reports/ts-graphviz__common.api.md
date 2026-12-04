@@ -1338,9 +1338,9 @@ export type ValueTypes = {
 export type ViewPort = `${Double},${Double},${Double},${Double},${Double}` | `${Double},${Double},${Double},${string}`;
 
 export declare const attr: {
-  <T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<T, "add">;
-  extend<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<T, "extend">;
-  override<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<T, "override">;
+  <T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "add">;
+  extend<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "extend">;
+  override<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "override">;
 };
 
 export declare function defineSchema<const S extends Schema>(schema: S & SchemaErrors<S>): S;
@@ -1396,9 +1396,9 @@ export declare function toNodeRefGroup(targets: ReadonlyNodeRefGroupLike): NodeR
 
 export declare const values: {
   extend<const T extends string>(name: T, ...names: T[]): NamedEntry<T, "extend">;
-  extend<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<T, "extend">;
+  extend<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "extend">;
   override<const T extends string>(name: T, ...names: T[]): NamedEntry<T, "override">;
-  override<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<T, "override">;
+  override<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "override">;
 };
 
 export declare function withCode<E extends Error, C extends ErrorCode>(error: E, code: C): Omit<E, "code"> & CodedError<C>;
@@ -1437,7 +1437,7 @@ type Creates<C, Base> = C extends (abstract new (...args: any[]) => infer I) ? I
 
 type EntriesOf<S, Kind extends SchemaKind> = S extends { readonly [P in Kind]: infer A extends object; } ? A : EmptySchema;
 
-type EntryErrors<Entries, BuiltIn> = { [K in keyof Entries]: Entries[K] extends SchemaEntry<DotValue, infer Mode> ? K extends BuiltIn ? [Mode] extends ["add"] ? "a built-in attribute: use attr.extend<T>() or attr.override<T>()" : unknown : [Mode] extends ["add"] ? unknown : "not a built-in attribute: use attr<T>()" : unknown; };
+type EntryErrors<Entries, BuiltIn> = { [K in keyof Entries]: Entries[K] extends SchemaEntry<DotValue, infer Mode> ? K extends BuiltIn ? "add" extends Mode ? "a built-in attribute: use attr.extend<T>() or attr.override<T>()" : unknown : [Mode] extends ["add"] ? unknown : "not a built-in attribute: use attr<T>()" : unknown; };
 
 type ExcludeKey<T, U> = T extends unknown ? [T] extends [U] ? never : T : never;
 
@@ -1466,6 +1466,8 @@ type TypedAttribute<K extends AttributeKey, T> = [Extract<ValueTypeNamesOf<K>, C
 type TypesOf<S> = S extends {
   readonly types: infer T extends object;
 } ? T : EmptySchema;
+
+type Uninferred<T> = [T][T extends unknown ? 0 : never];
 
 type ValueTypeNamesOf<K> = K extends keyof AttributeValueTypeNames ? AttributeValueTypeNames[K] : never;
 ```

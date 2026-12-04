@@ -18,6 +18,14 @@ type TypeArgumentRequired<T> = [T] extends [never]
   ? [typeArgumentRequired: never]
   : [];
 
+/**
+ * `T`, which a type argument is never inferred from: the type an entry is
+ * expected to have (in `defineSchema`, any that the attribute takes) does
+ * not stand in for a type argument that was not given. TypeScript 5.0 has no
+ * built-in `NoInfer`.
+ */
+type Uninferred<T> = [T][T extends unknown ? 0 : never];
+
 function entry<T extends DotValue, Mode extends SchemaEntryMode>(
   mode: Mode,
   names?: readonly string[],
@@ -38,19 +46,19 @@ type NamedEntry<T extends string, Mode extends SchemaEntryMode> = SchemaEntry<
 
 function add<T extends DotValue = never>(
   ..._: TypeArgumentRequired<T>
-): SchemaEntry<T, 'add'> {
+): SchemaEntry<Uninferred<T>, 'add'> {
   return entry('add');
 }
 
 function extend<T extends DotValue = never>(
   ..._: TypeArgumentRequired<T>
-): SchemaEntry<T, 'extend'> {
+): SchemaEntry<Uninferred<T>, 'extend'> {
   return entry('extend');
 }
 
 function override<T extends DotValue = never>(
   ..._: TypeArgumentRequired<T>
-): SchemaEntry<T, 'override'> {
+): SchemaEntry<Uninferred<T>, 'override'> {
   return entry('override');
 }
 
@@ -80,13 +88,13 @@ function overrideValues(...names: string[]): SchemaEntry {
 export const attr: {
   <T extends DotValue = never>(
     ...typeArgumentRequired: TypeArgumentRequired<T>
-  ): SchemaEntry<T, 'add'>;
+  ): SchemaEntry<Uninferred<T>, 'add'>;
   extend<T extends DotValue = never>(
     ...typeArgumentRequired: TypeArgumentRequired<T>
-  ): SchemaEntry<T, 'extend'>;
+  ): SchemaEntry<Uninferred<T>, 'extend'>;
   override<T extends DotValue = never>(
     ...typeArgumentRequired: TypeArgumentRequired<T>
-  ): SchemaEntry<T, 'override'>;
+  ): SchemaEntry<Uninferred<T>, 'override'>;
 } = Object.freeze(Object.assign(add, { extend, override }));
 
 /**
@@ -113,14 +121,14 @@ export const values: {
   ): NamedEntry<T, 'extend'>;
   extend<T extends DotValue = never>(
     ...typeArgumentRequired: TypeArgumentRequired<T>
-  ): SchemaEntry<T, 'extend'>;
+  ): SchemaEntry<Uninferred<T>, 'extend'>;
   override<const T extends string>(
     name: T,
     ...names: T[]
   ): NamedEntry<T, 'override'>;
   override<T extends DotValue = never>(
     ...typeArgumentRequired: TypeArgumentRequired<T>
-  ): SchemaEntry<T, 'override'>;
+  ): SchemaEntry<Uninferred<T>, 'override'>;
 } = Object.freeze({
   extend: extendValues,
   override: overrideValues,
@@ -130,7 +138,7 @@ export const values: {
 type EntryErrors<Entries, BuiltIn> = {
   [K in keyof Entries]: Entries[K] extends SchemaEntry<DotValue, infer Mode>
     ? K extends BuiltIn
-      ? [Mode] extends ['add']
+      ? 'add' extends Mode
         ? 'a built-in attribute: use attr.extend<T>() or attr.override<T>()'
         : unknown
       : [Mode] extends ['add']

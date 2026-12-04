@@ -52,6 +52,58 @@ describe('attr and values', () => {
     // @ts-expect-error not a value that can be written to DOT
     attr<{ a: 1 }>();
     expectTypeOf(attr<number>()).toEqualTypeOf<SchemaEntry<number, 'add'>>();
+    expectTypeOf(attr.extend<'x'>()).toEqualTypeOf<
+      SchemaEntry<'x', 'extend'>
+    >();
+    expectTypeOf(values.override<'x'>()).toEqualTypeOf<
+      SchemaEntry<'x', 'override'>
+    >();
+  });
+
+  it('need a type argument in a schema too', () => {
+    // The type the schema expects of an entry is not taken for it.
+    // @ts-expect-error no type argument
+    defineSchema({ types: { style: values.extend() } });
+    // @ts-expect-error no type argument
+    defineSchema({ types: { color: values.override() } });
+    // @ts-expect-error no type argument
+    defineSchema({ node: { label: attr.extend() } });
+    // @ts-expect-error no type argument
+    defineSchema({ node: { label: attr.override() } });
+    // @ts-expect-error no type argument
+    defineSchema({ node: { 'data-id': attr() } });
+    // Names are given instead of a type argument.
+    const named = defineSchema({ types: { style: values.extend('sketchy') } });
+    expectTypeOf(named.types.style['~type']).toEqualTypeOf<
+      { readonly type: 'sketchy' } | undefined
+    >();
+  });
+});
+
+describe('attr and values outside defineSchema', () => {
+  it('do not take their type from an annotation', () => {
+    // @ts-expect-error no type argument, though the annotation has the type
+    const added: SchemaEntry<number, 'add'> = attr();
+    // @ts-expect-error the same for a return type
+    const overridden = (): SchemaEntry<string, 'override'> => values.override();
+    const take = (_entry: SchemaEntry<number, 'extend'>) => {};
+    // @ts-expect-error the same for a parameter
+    take(attr.extend());
+    const typed: SchemaEntry<number, 'add'> = attr<number>();
+    take(attr.extend<number>());
+    expectTypeOf(added).toEqualTypeOf<SchemaEntry<number, 'add'>>();
+    expectTypeOf(overridden).returns.toEqualTypeOf<
+      SchemaEntry<string, 'override'>
+    >();
+    expectTypeOf(typed).toEqualTypeOf<SchemaEntry<number, 'add'>>();
+  });
+
+  it('need a type argument in a schema written in a kit', () => {
+    // @ts-expect-error no type argument
+    createModelKit({ schema: { node: { label: attr.extend() } } });
+    // @ts-expect-error no type argument
+    createModelKit({ schema: { types: { style: values.extend() } } });
+    createModelKit({ schema: { node: { label: attr.extend<number>() } } });
   });
 });
 
@@ -77,6 +129,20 @@ describe('defineSchema', () => {
     defineSchema({
       // @ts-expect-error a built-in attribute of a cluster
       cluster: { pencolor: attr<string>() },
+    });
+    const either = Math.random() < 0.5;
+    defineSchema({
+      // @ts-expect-error may be attr<T>() on a built-in attribute
+      node: { label: either ? attr<number>() : attr.extend<number>() },
+    });
+    const wide: SchemaEntry<number> = attr.extend<number>();
+    defineSchema({
+      // @ts-expect-error an entry of any mode on a built-in attribute
+      node: { label: wide },
+    });
+    defineSchema({
+      // @ts-expect-error an entry of any mode on another attribute
+      node: { 'data-id': wide },
     });
     // A built-in attribute of another kind is a new one here.
     defineSchema({ node: { rankdir: attr<string>() } });

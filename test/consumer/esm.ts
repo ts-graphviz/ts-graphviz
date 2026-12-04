@@ -15,7 +15,9 @@ import type * as tsg from 'ts-graphviz';
 import {
   attribute as _,
   type Attribute,
+  attr,
   type DSL,
+  defineSchema,
   digraph,
   dsl,
   type EdgeModel,
@@ -181,6 +183,13 @@ schemaGraph.addNode(modelOf(g.node('c')));
 describeNode(schemaNode);
 const printAny = <S extends Schema>(graph: RootGraphModel<S>) => toDot(graph);
 printAny(schemaGraph);
+// an entry without a type argument, also where only TypeScript 5.0 took the
+// type the schema expects for it
+// @ts-expect-error no type argument
+defineSchema({ node: { 'data-id': attr() } });
+// @ts-expect-error no type argument
+defineSchema({ node: { label: attr.extend() } });
+defineSchema({ node: { 'data-id': attr<number>() } });
 
 // ts-graphviz/legacy: the same names and types, with legacyModels
 // (export by export: two module namespaces are never Equal as a whole)
