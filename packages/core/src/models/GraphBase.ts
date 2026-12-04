@@ -40,6 +40,7 @@ import { AttributeList } from '../attributes/AttributeList.js';
 import { AttributesBase } from '../attributes/AttributesBase.js';
 import { AttributeAssignment } from './AttributeAssignment.js';
 import { CommentList, GRAPH_POSITIONS } from './comment-list.js';
+import { StatementList } from './statement-list.js';
 
 // The schema of the models, for the types only (`HasSchema`): an interface
 // merged with the class adds the member with nothing at run time.
@@ -155,7 +156,7 @@ export abstract class GraphBase<
     | StatementAttributeListModel<S>
     | AttributeAssignmentModel
   > {
-    return Array.from(this.#statements) as (
+    return this.#statements.toArray() as (
       | NodeModel<S>
       | EdgeModel<S>
       | SubgraphModel<S>
@@ -166,9 +167,10 @@ export abstract class GraphBase<
 
   /**
    * Nodes, edges, subgraphs, attribute assignments and default attribute
-   * statements in the order they were added.
+   * statements in the order they were added. The list keeps the assignments
+   * by key too, for the attribute methods.
    */
-  #statements = new Set<object>();
+  readonly #statements = new StatementList();
 
   #nodes = new Set<NodeModel<S>>();
   #edges = new Set<EdgeModel<S>>();
@@ -213,7 +215,7 @@ export abstract class GraphBase<
     // The node takes the place of the one it replaces.
     const swap = <T>(s: T): T | NodeModel<S> => (s === replaced ? model : s);
     this.#nodes = new Set(Array.from(this.#nodes, swap));
-    this.#statements = new Set(Array.from(this.#statements, swap));
+    this.#statements.replace(replaced, model);
   }
 
   public addEdge(edge: EdgeModel<S>): void {
@@ -269,11 +271,7 @@ export abstract class GraphBase<
   /** @hidden */
   protected override readAttribute(name: string): unknown {
     if (!this.attributesInStatements) return super.readAttribute(name);
-    let value: unknown;
-    for (const s of this.#statements) {
-      if (isAttributeAssignmentModel(s) && s.key === name) value = s.value;
-    }
-    return value;
+    return this.#statements.assignmentsOf(name).at(-1)?.value;
   }
 
   /** @hidden */
@@ -282,27 +280,16 @@ export abstract class GraphBase<
       super.writeAttribute(name, value);
       return;
     }
-    let first: AttributeAssignmentModel | undefined;
-    for (const s of this.#statements) {
-      if (!isAttributeAssignmentModel(s) || s.key !== name) continue;
-      // Every statement of the graph was added as a model of its kind.
-      if (first === undefined) first = s as AttributeAssignmentModel;
-      else this.#statements.delete(s);
-    }
+    // A copy: removing an assignment changes the list read here.
+    const [first, ...others] = this.#statements.assignmentsOf(name);
+    for (const s of others) this.#statements.delete(s);
     if (first !== undefined) {
       first.value = value as DotValue;
       return;
     }
-    const statements = Array.from(this.#statements);
-    let at = 0;
-    while (
-      at < statements.length &&
-      isAttributeAssignmentModel(statements[at])
-    ) {
-      at++;
-    }
-    statements.splice(at, 0, new AttributeAssignment(name, value as DotValue));
-    this.#statements = new Set(statements);
+    this.#statements.addAfterLeadingAssignments(
+      new AttributeAssignment(name, value as DotValue),
+    );
   }
 
   /** @hidden */
@@ -311,21 +298,16 @@ export abstract class GraphBase<
       super.deleteAttribute(name);
       return;
     }
-    for (const s of this.#statements) {
-      if (isAttributeAssignmentModel(s) && s.key === name) {
-        this.#statements.delete(s);
-      }
+    // A copy: removing an assignment changes the list read here.
+    for (const s of [...this.#statements.assignmentsOf(name)].reverse()) {
+      this.#statements.delete(s);
     }
   }
 
   /** @hidden */
   protected override attributeNames(): string[] {
     if (!this.attributesInStatements) return super.attributeNames();
-    const names = new Set<string>();
-    for (const s of this.#statements) {
-      if (isAttributeAssignmentModel(s)) names.add(s.key);
-    }
-    return Array.from(names);
+    return this.#statements.assignedKeys();
   }
 
   public addAttributeList(
