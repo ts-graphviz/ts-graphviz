@@ -144,12 +144,23 @@ export type SchemaAttributeKey<
 /**
  * The built-in keys among `T` that keep their built-in type: those the
  * attribute types `E` of a schema do not change. Without `E`, this is `T`.
+ *
+ * It is `Exclude<T, keyof E>`, written so that the checker does not take it
+ * for one: where the schema is a type parameter, `keyof E` is a union of one
+ * deferred type per attribute, and the checker simplifies an `Exclude` it
+ * cannot resolve by intersecting each key of `T` with each of them.
  * @group Models
  */
 export type BuiltInAttributeKey<
   T extends AttributeKey,
   E extends object = Record<never, never>,
-> = Exclude<T, keyof E>;
+> = [keyof E] extends [never]
+  ? T
+  : T extends unknown
+    ? [T] extends [keyof E]
+      ? never
+      : T
+    : never;
 
 /**
  * The value type of the attribute `K` among the attribute types `E` that a
