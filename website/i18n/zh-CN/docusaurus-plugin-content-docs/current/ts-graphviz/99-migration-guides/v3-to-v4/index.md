@@ -429,7 +429,7 @@ digraph((g) => {
 
 ## 17. 参数按位置读取
 
-3.x 按类型查找根图和子图的构造函数、工厂（`digraph`、`graph`、`strict.*`）以及 DSL 语句的参数，因此它接受任意顺序的参数，并丢弃多余的参数：`digraph('G', 'H')` 创建图 `G`，`g.subgraph(callback, 'id')` 也能工作。v4 按位置、依照签名的顺序读取它们：先是 ID，再是属性，然后是回调（对于根图的构造函数，则是选项），每一个都可以省略（`undefined` 或 `null` 占一个位置）。不符合任何签名的调用会抛出代码为 `TSG_ERR_INVALID_ARGUMENTS` 的 `TypeError`；不带它们所接受的参数调用的 `node()`、`edge()` 和 `graph()` 也是如此，它们以前返回 `undefined`。TypeScript 本来就拒绝这些调用。
+3.x 按类型查找根图和子图的构造函数、工厂（`digraph`、`graph`、`strict.*`）以及 DSL 语句的参数，因此它接受任意顺序的参数，并丢弃多余的参数：`digraph('G', 'H')` 创建图 `G`，`g.subgraph(callback, 'id')` 也能工作。v4 按位置、依照签名的顺序读取它们：先是 ID，再是属性，然后是回调（对于根图的构造函数，则是选项），每一个都可以省略（`undefined` 或 `null` 占一个位置）。在 DSL 语句中，类型不接受用 `undefined` 或 `null` 占位，因此这只在运行时有效；`undefined` 只有作为最后一个参数（省略回调）时才能通过类型检查。不符合任何签名的调用会抛出代码为 `TSG_ERR_INVALID_ARGUMENTS` 的 `TypeError`；不带它们所接受的参数调用的 `node()`、`edge()` 和 `graph()` 也是如此，它们以前返回 `undefined`。TypeScript 本来就拒绝这些调用。
 
 根图的构造函数以及套件的 `createDigraph` / `createGraph` 在属性之后的选项中接受 `strict`：
 
