@@ -131,23 +131,30 @@ digraph {
 
 ### 自定义类型
 
-自定义的属性和值类型通过模式（`defineSchema`）添加到一个套件的模型中；Graphviz 插件添加的布局引擎和输出格式在每次调用时指定名称。整个程序的类型不会改变：不能通过声明合并（`declare module '@ts-graphviz/common'`）扩展类型。
+自定义的属性和值类型，以及 Graphviz 插件添加的布局引擎和输出格式，都列在模式（`defineSchema`）中：属性为一个套件的模型提供类型，格式和布局为传入该模式的适配器调用提供类型。整个程序的类型不会改变：不能通过声明合并（`declare module '@ts-graphviz/common'`）扩展类型。
 
 ### 用例
 
 #### 指定自定义图形布局和输出格式
 
-您可以通过扩展 `@ts-graphviz/adapter` 中的类型来指定自定义布局算法和输出格式。如下所示：
+Graphviz 插件添加的布局引擎和输出格式，连同名称（`values.extend('mp4')`）列在模式的 `types.layout` 和 `types.format` 中，并将该模式传给适配器的 `schema` 选项。模式与 `dotCommand` 一样是受信任的配置：在代码中定义，切勿从最终用户的输入构造。`isFormat` / `isLayout` 只对文档中列出的名称返回 true：用它们检查来自请求的 `format` 或 `layout`，使请求无法选择插件的格式或布局。
 
 ```typescript
 import { toBlob } from '@ts-graphviz/adapter';
+import { defineSchema, values } from '@ts-graphviz/common';
 
-// 列出 Graphviz 插件为这次调用添加的名称：它们在运行时会被接受，
-// 并且仅在这次调用中放宽 `format` 和 `layout` 的类型。全局不会有任何改变，
-// `isFormat` / `isLayout` 仍然只对文档中列出的名称返回 true。
+// 在模式中列出 Graphviz 插件添加的布局引擎和输出格式：作为 `schema`
+// 传入后，它们仅在这次调用中在运行时被接受，并放宽 `layout` 和 `format`
+// 的类型。全局不会有任何改变，`isFormat` / `isLayout` 仍然只对文档中
+// 列出的名称返回 true。
+const schema = defineSchema({
+  types: {
+    layout: values.extend('my-custom-algorithm'),
+    format: values.extend('mp4'),
+  },
+});
 const video = await toBlob('digraph { a -> b }', {
-  customLayouts: ['my-custom-algorithm'],
-  customFormats: ['mp4'],
+  schema,
   layout: 'my-custom-algorithm',
   format: 'mp4',
   // sanitize 会拒绝它未检查过的格式，因此关闭它
@@ -169,7 +176,7 @@ const schema = defineSchema({
     'data-id': attr<number>(),
     label: attr.override<number>(), // 用数字代替内置类型
   },
-  types: { style: values.extend<'sketchy'>() }, // 所有 style 类型的属性
+  types: { style: values.extend('sketchy') }, // 所有 style 类型的属性
 });
 
 const { digraph } = withModelKit({ schema });
@@ -184,7 +191,7 @@ console.log(
 ```
 
 - `attr<T>()` 添加属性；`attr.extend<T>()`（内置类型或 `T`）和 `attr.override<T>()`（用 `T` 代替）修改内置属性。每个条目都给出其类型，并且总是明确说明适用哪一种：对内置属性使用 `attr<T>()` 是类型错误。
-- `types` 通过 `values.extend<T>()` 或 `values.override<T>()` 修改值类型（`color`、`style`、`shape`、`arrowType` 等），从而修改使用该类型的所有属性。它只为名称提供类型：添加的名称必须是渲染目标输出能理解的。Graphviz 会把不认识的样式作为过程调用写入 PostScript 输出，由 `dot -l` 加载的 PostScript 库定义它；SVG 输出会发出警告并忽略它。
+- `types` 通过 `values.extend<T>()` 或 `values.override<T>()` 修改值类型（`color`、`style`、`shape`、`arrowType` 等），从而修改使用该类型的所有属性。以参数给出的名称（`values.extend('sketchy')`）在运行时也存在，会传给 `sanitize` 和适配器；类型参数（`values.extend<'sketchy'>()`）只提供类型。添加的名称必须是渲染目标输出能理解的。Graphviz 会把不认识的样式作为过程调用写入 PostScript 输出，由 `dot -l` 加载的 PostScript 库定义它；SVG 输出会发出警告并忽略它。
 - 种类为 `graph`、`subgraph`、`cluster`、`node` 和 `edge`。
 - 只有该套件的模型使用模式进行类型检查：`withModelKit({ schema })`、`createModelKit({ schema, Node: MyNode })`（配合 `class MyNode extends Node<typeof schema> {}`）以及 `fromDot(dot, { convert: { models: { schema } } })`。其他图（例如某个库的图）不受影响。
 

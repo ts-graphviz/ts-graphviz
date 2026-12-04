@@ -730,7 +730,7 @@ const schema = defineSchema({
     'data-id': attr<number>(),
     label: attr.override<number>(), // a number instead of the built-in type
   },
-  types: { style: values.extend<'sketchy'>() }, // every style attribute
+  types: { style: values.extend('sketchy') }, // every style attribute
 });
 
 const { digraph } = withModelKit({ schema });
@@ -752,19 +752,25 @@ console.log(
 // }
 ```
 
-`attr<T>()` adds an attribute, `attr.extend<T>()` / `attr.override<T>()` change a built-in one, and `types` changes a value type with `values.extend<T>()` / `values.override<T>()`; it types the names only, so a name you add must be one the output you render to understands (Graphviz writes an unknown style into PostScript output as a procedure call, which a library loaded with `dot -l` can define; SVG output ignores it with a warning). `createModelKit({ schema, Node: MyNode })` and `fromDot(dot, { convert: { models: { schema } } })` take the schema too.
+`attr<T>()` adds an attribute, `attr.extend<T>()` / `attr.override<T>()` change a built-in one, and `types` changes a value type with `values.extend<T>()` / `values.override<T>()`. Names given as arguments (`values.extend('sketchy')`) are also there at run time, for `sanitize` and the adapter; a type argument (`values.extend<'sketchy'>()`) types them only. A name you add must be one the output you render to understands (Graphviz writes an unknown style into PostScript output as a procedure call, which a library loaded with `dot -l` can define; SVG output ignores it with a warning). `createModelKit({ schema, Node: MyNode })` and `fromDot(dot, { convert: { models: { schema } } })` take the schema too.
 
 #### Use Case: Specifying Custom Graph Layout and Output Formats
 
-Layout engines and output formats that a Graphviz plugin adds need no type extension. Name them for one call with the `customLayouts` and `customFormats` options of `toBlob`; they widen the types of `layout` and `format` for that call only.
+Layout engines and output formats that a Graphviz plugin adds are named in a schema, with their names, and the schema is given to `toBlob`; they widen the types of `layout` and `format` for that call only.
 
 ```ts
+import { defineSchema, values } from 'ts-graphviz';
 import { toBlob } from 'ts-graphviz/adapter';
 
 // 'my-custom-algorithm' and 'mp4' stand for the names your plugin adds.
+const schema = defineSchema({
+  types: {
+    layout: values.extend('my-custom-algorithm'),
+    format: values.extend('mp4'),
+  },
+});
 const video = await toBlob('digraph { a -> b }', {
-  customLayouts: ['my-custom-algorithm'],
-  customFormats: ['mp4'],
+  schema,
   layout: 'my-custom-algorithm',
   format: 'mp4',
   // sanitize refuses formats it has not checked
@@ -772,7 +778,7 @@ const video = await toBlob('digraph { a -> b }', {
 });
 ```
 
-These names are trusted configuration: define them in your code, never from end-user input.
+A schema is trusted configuration: define it in your code, never from end-user input.
 
 ## Deep dive 🏊‍♂️
 
