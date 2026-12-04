@@ -672,7 +672,7 @@ export type AttributesObject<T extends AttributeKey, E extends object = Record<n
 
 export type Blank = "";
 
-export type BuiltInAttributeKey<T extends AttributeKey, E extends object = Record<never, never>> = Exclude<T, keyof E>;
+export type BuiltInAttributeKey<T extends AttributeKey, E extends object = Record<never, never>> = [keyof E] extends [never] ? T : ExcludeKey<T, keyof E>;
 
 export type ClusterMode = "local" | "global" | "none";
 
@@ -1395,7 +1395,7 @@ type BuiltInArrowNameOf<S extends ArrowType.shape> = S extends unknown ? S | (S 
 
 type BuiltInAttribute<K extends string> = K extends AttributeKey ? Attribute<K> : string extends K ? Attribute<AttributeKey> : never;
 
-type ChangedKeys<Keys extends AttributeKey, T> = Keys extends AttributeKey ? [Extract<ValueTypeNamesOf<Keys>, ChangedNames<T>>] extends [never] ? never : Keys : never;
+type ChangedKeys<Keys extends AttributeKey, T> = KeysUsing<Keys, ChangedNames<T>>;
 
 type ChangedNames<T> = ValueTypeNamesUsing<keyof T & ValueTypeName>;
 
@@ -1408,6 +1408,10 @@ type Creates<C, Base> = C extends (abstract new (...args: any[]) => infer I) ? I
 type EntriesOf<S, Kind extends SchemaKind> = S extends { readonly [P in Kind]: infer A extends object; } ? A : EmptySchema;
 
 type EntryErrors<Entries, BuiltIn> = { [K in keyof Entries]: Entries[K] extends SchemaEntry<DotValue, infer Mode> ? K extends BuiltIn ? [Mode] extends ["add"] ? "a built-in attribute: use attr.extend<T>() or attr.override<T>()" : unknown : [Mode] extends ["add"] ? unknown : "not a built-in attribute: use attr<T>()" : unknown; };
+
+type ExcludeKey<T, U> = T extends unknown ? [T] extends [U] ? never : T : never;
+
+type KeysUsing<Keys extends AttributeKey, Names> = Keys extends AttributeKey ? [Extract<ValueTypeNamesOf<Keys>, Names>] extends [never] ? never : Keys : never;
 
 type KindAttributeType<S, Kind extends SchemaKind, K extends PropertyKey> = K extends keyof SchemaAttributeTypes<S, Kind> ? SchemaAttributeTypes<S, Kind>[K] : K extends SchemaKindAttributeKeys[Kind] ? Attribute<K> : never;
 
