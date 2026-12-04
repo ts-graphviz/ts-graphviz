@@ -301,6 +301,27 @@ describe('the statements', () => {
     g.subgraph({ color: 'red' });
   });
 
+  it('take no placeholder for a place (null and undefined run, untyped)', () => {
+    // A trailing undefined leaves out the callback, as any optional one.
+    g.node('a', undefined);
+    g.edge(['a', 'b'], undefined);
+    g.subgraph(undefined);
+    // @ts-expect-error a placeholder for the attributes
+    g.node('a', undefined, () => {});
+    // @ts-expect-error a placeholder for the attributes
+    g.node('a', null, () => {});
+    // @ts-expect-error a placeholder for the callback
+    g.node('a', null);
+    // @ts-expect-error a placeholder for the attributes
+    g.edge(['a', 'b'], null);
+    // @ts-expect-error a placeholder for the id
+    g.subgraph(undefined, { rank: 'same' });
+    // @ts-expect-error a placeholder for the id
+    g.subgraph(null, { rank: 'same' });
+    // @ts-expect-error a placeholder for the attributes
+    g.subgraph('s', null, () => {});
+  });
+
   it('take the attributes of each kind', () => {
     // @ts-expect-error not an attribute of nodes
     g.node('a', { arrowhead: 'dot' });
