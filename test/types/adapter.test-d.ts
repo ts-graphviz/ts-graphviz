@@ -60,6 +60,17 @@ describe('toBlob', () => {
     expectTypeOf<'mp4'>().not.toExtend<Format>();
   });
 
+  it('take the schema as the schema option, not in the sanitize options', () => {
+    const schema = defineSchema({ node: { 'data-id': attr<number>() } });
+    toBlob('', { schema, sanitize: { policy: 'strict' } });
+    // @ts-expect-error the sanitize options of the adapter take no schema
+    toBlob('', { sanitize: { schema } });
+    // @ts-expect-error the same beside the schema option
+    toBlob('', { schema, sanitize: { policy: 'strict', schema } });
+    // @ts-expect-error the same from ts-graphviz/adapter
+    toBlobFromModel(digraph(), { sanitize: { schema } });
+  });
+
   it('take names of formats and layouts only from values with names', () => {
     defineSchema({
       // @ts-expect-error a format needs its names at run time
