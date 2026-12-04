@@ -730,7 +730,7 @@ const schema = defineSchema({
     'data-id': attr<number>(),
     label: attr.override<number>(), // a number instead of the built-in type
   },
-  types: { style: values.extend<'sketchy'>() }, // every style attribute
+  types: { style: values.extend('sketchy') }, // every style attribute
 });
 
 const { digraph } = withModelKit({ schema });
@@ -752,7 +752,7 @@ console.log(
 // }
 ```
 
-`attr<T>()` adds an attribute, `attr.extend<T>()` / `attr.override<T>()` change a built-in one, and `types` changes a value type with `values.extend<T>()` / `values.override<T>()`; it types the names only, so a name you add must be one the output you render to understands (Graphviz writes an unknown style into PostScript output as a procedure call, which a library loaded with `dot -l` can define; SVG output ignores it with a warning). `createModelKit({ schema, Node: MyNode })` and `fromDot(dot, { convert: { models: { schema } } })` take the schema too.
+`attr<T>()` adds an attribute, `attr.extend<T>()` / `attr.override<T>()` change a built-in one, and `types` changes a value type with `values.extend<T>()` / `values.override<T>()`. Names given as arguments (`values.extend('sketchy')`) are also there at run time, for `sanitize` and the adapter; a type argument (`values.extend<'sketchy'>()`) types them only. A name you add must be one the output you render to understands (Graphviz writes an unknown style into PostScript output as a procedure call, which a library loaded with `dot -l` can define; SVG output ignores it with a warning). `createModelKit({ schema, Node: MyNode })` and `fromDot(dot, { convert: { models: { schema } } })` take the schema too.
 
 #### Use Case: Specifying Custom Graph Layout and Output Formats
 
