@@ -672,7 +672,7 @@ export type AttributesObject<T extends AttributeKey, E extends object = Record<n
 
 export type Blank = "";
 
-export type BuiltInAttributeKey<T extends AttributeKey, E extends object = Record<never, never>> = Exclude<T, keyof E>;
+export type BuiltInAttributeKey<T extends AttributeKey, E extends object = Record<never, never>> = [keyof E] extends [never] ? T : T extends unknown ? [T] extends [keyof E] ? never : T : never;
 
 export type ClusterMode = "local" | "global" | "none";
 
