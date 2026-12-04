@@ -847,9 +847,10 @@ export interface GraphBaseModel<
   /**
    * The graph's contents in the order they were added: nodes, edges and
    * subgraphs, attribute assignments, and the default attribute statements
-   * added after them, which `toDot` writes in this order (after the graph's attributes and
-   * leading default attribute lists). The deprecated classes of
-   * `legacyModels` never put an {@link AttributeListModel} here.
+   * added after them, which `toDot` writes in this order (after the leading
+   * default attribute lists). The deprecated classes of `legacyModels`
+   * write their attributes before those lists, and never put an
+   * {@link AttributeListModel} here.
    */
   readonly statements: ReadonlyArray<
     | NodeModel<S>
