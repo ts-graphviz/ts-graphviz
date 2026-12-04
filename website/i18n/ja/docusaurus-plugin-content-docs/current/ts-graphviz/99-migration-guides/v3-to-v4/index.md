@@ -101,6 +101,7 @@ try {
 | Graphviz のコマンドが失敗した | `CommandExecutionError`（`Error`） | `TSG_ERR_COMMAND_FAILED` |
 | Graphviz の出力が `maxOutputSize` を超えた | `RangeError` | `TSG_ERR_OUTPUT_LIMIT_EXCEEDED` |
 | アダプターのオプションが型や範囲の外にある | `TypeError` / `RangeError` | `TSG_ERR_INVALID_OPTION` |
+| コンストラクター、ファクトリー、DSL の文が、どのシグネチャにも合わない引数で呼び出された（セクション 17） | `TypeError` | `TSG_ERR_INVALID_ARGUMENTS` |
 | `sanitize`（したがってアダプター）が DOT を拒否した | `SecurityError` という名前の `DOMException` | `TSG_ERR_UNSAFE_DOT` |
 
 `error.message` で判定していたコードは、`error.code` で判定してください。
@@ -393,5 +394,19 @@ DOT では、`a [color=red]; b; a [shape=box]` は `a` を 2 度宣言し、Grap
 - `@ts-graphviz/react` では、`<Node>` はそれぞれ別の宣言です。2 つの要素や、1 つのコンテナー上の 2 つのルートが同じ id を持つ場合もそうです。
 - レガシーのモデル（`legacyModels`）は、id ごとに 1 つのノードを保ち、非推奨の `getNode` と `getSubgraph` を持ちます。別のノードと同じ id で追加されたノードは、その代わりになります。`ts-graphviz/legacy` の `fromDot` と DSL は、3.x と同じく、もう一度宣言されたノードやサブグラフを最初のものに加えます。`ts-graphviz` の `fromDot` に `legacyModels` を渡した場合、もう一度宣言されたノードは最初のものを置き換えます。
 - `@ts-graphviz/react` では、v4 のクラスのグラフにレンダリングしてください。`legacyModels` のグラフでは、レンダリングされたノードは、グラフにある同じ id のノードの代わりになり、レンダリングされたノードがなくなっても元のノードは戻りません。
+
+## 17. 引数は位置で読まれる
+
+3.x は、ルートグラフとサブグラフのコンストラクター、ファクトリー（`digraph`、`graph`、`strict.*`）、DSL の文の引数を型で見つけていたので、引数をどの順序でも受け取り、余分な引数は捨てていました。`digraph('G', 'H')` はグラフ `G` を作り、`g.subgraph(callback, 'id')` も動きました。v4 は引数を位置で、シグネチャの順に読みます。ID、属性、コールバック（ルートグラフのコンストラクターではオプション）の順で、どれも省略できます（`undefined` か `null` がその位置を埋めます）。どのシグネチャにも合わない呼び出しは、コード `TSG_ERR_INVALID_ARGUMENTS` の `TypeError` を投げます。受け取る引数なしで呼び出した `node()`、`edge()`、`graph()` も同じで、これらは以前 `undefined` を返していました。TypeScript はこれらの呼び出しをすでに拒否していました。
+
+ルートグラフのコンストラクターと、キットの `createDigraph` / `createGraph` は、属性の後のオプションで `strict` を受け取ります。
+
+| 3.x | v4 |
+| --- | --- |
+| `new Digraph('G', true, { label: 'x' })` | `new Digraph('G', { label: 'x' }, { strict: true })` |
+| `new Digraph(true)` | `new Digraph(undefined, undefined, { strict: true })`、または DSL では `strict.digraph()` |
+| `kit.createGraph('G', true)` | `kit.createGraph('G', undefined, { strict: true })` |
+
+属性の前の真偽値は v4 でも動きますが、非推奨で、v5 で削除されます。`strict` 以外のプロパティを持つオプションは `TSG_ERR_INVALID_ARGUMENTS` を投げます。`Digraph` や `Graph` のコンストラクターをオーバーライドする独自のクラスと、`createDigraph` / `createGraph` を自分で書いたキットは、`fromDot`、`toModel`、ファクトリー、`@ts-graphviz/react` からオプションの形式を受け取ります。引数をそのまま渡す（`super(...args)`）か、2 番目の引数の真偽値の代わりに、3 番目の引数のオプションから `strict` を読んでください。
 
 v4 でライブラリがそれぞれの信頼境界で何を保証するかは、[セキュリティモデル](../../11-advanced-topics/06-security-model.md)を参照してください。

@@ -101,6 +101,7 @@ try {
 | Graphviz 命令失败 | `CommandExecutionError`（`Error`） | `TSG_ERR_COMMAND_FAILED` |
 | Graphviz 输出超过 `maxOutputSize` | `RangeError` | `TSG_ERR_OUTPUT_LIMIT_EXCEEDED` |
 | 适配器选项超出其类型或范围 | `TypeError` / `RangeError` | `TSG_ERR_INVALID_OPTION` |
+| 调用构造函数、工厂或 DSL 语句时，参数不符合它的任何签名（第 17 节） | `TypeError` | `TSG_ERR_INVALID_ARGUMENTS` |
 | `sanitize`（因而适配器）拒绝了 DOT | 名为 `SecurityError` 的 `DOMException` | `TSG_ERR_UNSAFE_DOT` |
 
 按 `error.message` 匹配的代码应改为按 `error.code` 匹配。
@@ -393,5 +394,19 @@ digraph((g) => {
 - 使用 `@ts-graphviz/react` 时，每个 `<Node>` 都是一个单独的声明，即使两个元素、或同一容器上的两个根具有同一个 id 也是如此。
 - 旧版模型（`legacyModels`）每个 id 保存一个节点，带有已弃用的 `getNode` 和 `getSubgraph`：以另一个节点的 id 添加的节点会取代它。`ts-graphviz/legacy` 的 `fromDot` 和 DSL 会像 3.x 那样，把再次声明的节点或子图并入第一个；把 `legacyModels` 传给 `ts-graphviz` 的 `fromDot` 时，再次声明的节点会替换第一个。
 - 请用 `@ts-graphviz/react` 渲染到 v4 的类的图中：在 `legacyModels` 的图中，渲染的节点会取代图中具有相同 id 的节点，而渲染的节点消失后，原来的节点不会回来。
+
+## 17. 参数按位置读取
+
+3.x 按类型查找根图和子图的构造函数、工厂（`digraph`、`graph`、`strict.*`）以及 DSL 语句的参数，因此它接受任意顺序的参数，并丢弃多余的参数：`digraph('G', 'H')` 创建图 `G`，`g.subgraph(callback, 'id')` 也能工作。v4 按位置、依照签名的顺序读取它们：先是 ID，再是属性，然后是回调（对于根图的构造函数，则是选项），每一个都可以省略（`undefined` 或 `null` 占一个位置）。不符合任何签名的调用会抛出代码为 `TSG_ERR_INVALID_ARGUMENTS` 的 `TypeError`；不带它们所接受的参数调用的 `node()`、`edge()` 和 `graph()` 也是如此，它们以前返回 `undefined`。TypeScript 本来就拒绝这些调用。
+
+根图的构造函数以及套件的 `createDigraph` / `createGraph` 在属性之后的选项中接受 `strict`：
+
+| 3.x | v4 |
+| --- | --- |
+| `new Digraph('G', true, { label: 'x' })` | `new Digraph('G', { label: 'x' }, { strict: true })` |
+| `new Digraph(true)` | `new Digraph(undefined, undefined, { strict: true })`，或者在 DSL 中用 `strict.digraph()` |
+| `kit.createGraph('G', true)` | `kit.createGraph('G', undefined, { strict: true })` |
+
+属性之前的布尔值在 v4 中仍然可用，但已弃用，将在 v5 中移除。带有 `strict` 以外的属性（property）的选项会抛出 `TSG_ERR_INVALID_ARGUMENTS`。您自己的重写了 `Digraph` 或 `Graph` 构造函数的类，以及您自己编写了 `createDigraph` / `createGraph` 的套件，会从 `fromDot`、`toModel`、工厂和 `@ts-graphviz/react` 收到选项形式：请把参数原样传下去（`super(...args)`），或者从第三个参数的选项中读取 `strict`，而不是读取第二个参数中的布尔值。
 
 关于库在 v4 中在每个信任边界上保证什么，请参阅[安全模型](../../11-advanced-topics/06-security-model.md)。
