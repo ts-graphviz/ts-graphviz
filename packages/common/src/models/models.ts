@@ -904,8 +904,10 @@ export interface GraphBaseModel<
    * last statement, and return it. Graphviz reads it as `graph [...]` with
    * that one attribute, where it is written: a later assignment or
    * `graph [...]` overrides it, and it is the default of the subgraphs that
-   * follow it. It is not one of the graph's own attributes
-   * (`getAttribute`), which are written before every statement.
+   * follow it. A graph's attributes are these assignments:
+   * `getAttribute(key)` gives the value of the last one of `key`. The
+   * deprecated classes of `legacyModels` (`@ts-graphviz/core`) keep a
+   * table of their own instead, which does not read them.
    *
    * A key that is not a string, or a `null` or `undefined` value, throws a
    * `TypeError` with code `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`.
