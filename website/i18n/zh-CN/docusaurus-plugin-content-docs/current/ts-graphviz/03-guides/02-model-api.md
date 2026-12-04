@@ -240,6 +240,8 @@ G.addNode(b);
 G.addEdge(kit.createEdge([a, b])); // 只添加边
 ```
 
+DOT DSL 也用套件创建：工厂函数用它们自己的套件创建，`dsl(model, kit)` 返回该模型的 DSL，其语句用 `kit` 创建（`dsl(model)` 使用默认套件）。
+
 `legacyModels`（`LegacyGraph`、`LegacyDigraph`、`LegacySubgraph`）是 3.x 的类，会把所有默认属性语句合并为每个图一组默认值；`ts-graphviz/legacy` 的所有工厂函数都使用它们（参见 [DOT 的语句顺序](./01-dot-dsl.md#dot-的语句顺序)）。要用它们手动构建图，请用 `createModelKit(legacyModels)` 创建，这样子图也是旧版的类。它们已弃用，将在 v5 中移除。
 
 自定义类、带类型的套件和类型扩展，请参阅[扩展 ts-graphviz](./05-extending-ts-graphviz.md)。
