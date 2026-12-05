@@ -15,8 +15,14 @@
     "moduleResolution": "bundler",
     "module": "esnext",
     "noEmit": true,
+    // `react` is mapped to this workspace's @types/react for the declaration
+    // files of dependencies that import it without declaring @types/react
+    // (@docusaurus/*, @monaco-editor/react). They are linked from pnpm's
+    // global virtual store, from where a hoisted @types/react is not found.
     "paths": {
-      "@site/*": ["./*"]
+      "@site/*": ["./*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"]
     },
     "skipLibCheck": true,
     // The Playground imports ts-graphviz's sources from the workspace, which
