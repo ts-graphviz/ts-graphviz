@@ -10,11 +10,11 @@ const configured = new WeakSet<object>();
 export function configureMonaco(monaco: typeof Monaco, dtsUrl: string): void {
   if (configured.has(monaco)) return;
   configured.add(monaco);
-  const defaults = monaco.languages.typescript.typescriptDefaults;
+  const defaults = monaco.typescript.typescriptDefaults;
   defaults.setEagerModelSync(true);
   defaults.setCompilerOptions({
-    moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
-    target: monaco.languages.typescript.ScriptTarget.ESNext,
+    moduleResolution: monaco.typescript.ModuleResolutionKind.NodeJs,
+    target: monaco.typescript.ScriptTarget.ESNext,
     allowNonTsExtensions: true,
     strict: true,
   });
