@@ -206,6 +206,8 @@ const id = fc.oneof(
     ),
     weight: 1,
   },
+  // `$` is no ID character: Graphviz reports a syntax error.
+  { arbitrary: fc.constantFrom('a$b', '$x', 'y$'), weight: 1 },
   {
     arbitrary: fc.constantFrom(
       '"a"',

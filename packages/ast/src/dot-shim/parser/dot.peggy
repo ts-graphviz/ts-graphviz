@@ -424,12 +424,13 @@ KEYWORD = ("strict"i / "graph"i / "digraph"i / "subgraph"i / "node"i / "edge"i) 
 // a "badly delimited number" warning (`1image=x` is node 1 and the graph
 // attribute image=x). Reading `1image` as one ID would hide that attribute.
 
-// Graphviz treats every byte >= 0x80 as an identifier character, so any
-// non-ASCII code unit (symbols, emoji via surrogate pairs) may appear bare,
-// as `dot -Tcanon` prints them.
+// An unquoted ID is letters, `_` and digits (not first), as the DOT language
+// defines it; any other ASCII character, `$` included, ends it, and Graphviz
+// reports a syntax error there. Graphviz treats every byte >= 0x80 as an
+// identifier character, so any non-ASCII code unit (symbols, emoji via
+// surrogate pairs) may appear bare, as `dot -Tcanon` prints them.
 StringStart
   = UnicodeLetter
-  / "$"
   / "_"
   / [\u0080-￿]
 
