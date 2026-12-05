@@ -254,6 +254,17 @@
       "contributions": [
         "bug"
       ]
+    },
+    {
+      "login": "s1reyash",
+      "name": "s1reyash",
+      "avatar_url": "https://avatars.githubusercontent.com/u/123615823?v=4",
+      "profile": "https://github.com/s1reyash",
+      "contributions": [
+        "test",
+        "doc",
+        "example"
+      ]
     }
   ],
   "contributorsPerLine": 7,
