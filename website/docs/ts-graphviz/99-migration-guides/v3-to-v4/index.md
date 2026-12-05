@@ -118,7 +118,7 @@ try {
 | `ArrowType.build()` given a shape Graphviz does not have, no shapes or more than four, or `none` last after another | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | edge with fewer than two targets or a malformed target | `TypeError` (was a bare `Error`) | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | string edge target with more than three `:`-separated parts, or a third part that is not a compass point (`'a:b:c:d'`, `'a:p:north'`; 3.x dropped the extra part) | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
-| edge target whose compass point is not one of the ten (`{ id: 'a', compass: 'x' }`, or `a -> b:n:0` read by `fromDot`), when the edge is created | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| edge target whose compass point is neither one of the ten nor empty (`{ id: 'a', compass: 'x' }`, or `a -> b:n:0` read by `fromDot`), when the edge is created; an empty compass point means none, as it does to Graphviz | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | port containing `:` | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | a line break in a link, id or target attribute (`URL`, `href`, `target`, their `edge`/`head`/`label`/`tail` forms, `id`), when set, read by `fromDot` or written by `toDot` / `fromModel` (in the adapter's `attributes` option: `RangeError`, `TSG_ERR_INVALID_OPTION`) | `RangeError` | `TSG_ERR_INVALID_ATTRIBUTE_VALUE` |
 | attribute list kind other than `Graph`, `Node`, `Edge` | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
