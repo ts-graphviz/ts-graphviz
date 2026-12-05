@@ -17,6 +17,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const root = join(import.meta.dirname, '..');
@@ -39,33 +40,52 @@ function testFiles(dir: string): string[] {
 }
 
 /** What in `source` loads a module while the tests run. */
-function loadsInTests(text: string): string[] {
-  // Comments may name these calls to explain why a file does not make them,
-  // and a string may hold `//` or `/*`: both are read left to right, so a
-  // comment is dropped and a string is kept as an empty one.
-  const source = text.replace(
-    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`/g,
-    (match) => (/^['"`]/.test(match) ? match[0] + match[0] : ''),
+function loadsInTests(fileName: string, source: string): string[] {
+  // Parsed rather than matched, so comments, strings, the text of template
+  // literals and import types (`import('./a.js').T`) are not loads, while a
+  // call inside `${…}` is.
+  const file = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    fileName.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
-  const reasons: string[] = [];
-  // `typeof import('…')` is a type, not a load.
-  if (/(?<!\btypeof\s*)\bimport\s*\(/.test(source)) {
-    reasons.push('import()');
-  }
-  for (const [, call] of source.matchAll(
-    /\bvi\.(resetModules|doMock|doUnmock|importActual|importMock)\s*\(/g,
-  )) {
-    reasons.push(`vi.${call}`);
-  }
-  return [...new Set(reasons)];
+  const reasons = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      if (callee.kind === ts.SyntaxKind.ImportKeyword) {
+        reasons.add('import()');
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === 'vi' &&
+        LOADING_VI_CALLS.has(callee.name.text)
+      ) {
+        reasons.add(`vi.${callee.name.text}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return [...reasons];
 }
+
+const LOADING_VI_CALLS = new Set([
+  'resetModules',
+  'doMock',
+  'doUnmock',
+  'importActual',
+  'importMock',
+]);
 
 const files = ['packages', 'test', 'media'].flatMap((dir) =>
   testFiles(join(root, dir))
     .filter((file) => !file.endsWith('static-imports.test.ts'))
     .map((file) => ({
       path: relative(root, file).split('\\').join('/'),
-      reasons: loadsInTests(readFileSync(file, 'utf8')),
+      reasons: loadsInTests(file, readFileSync(file, 'utf8')),
     })),
 );
 
