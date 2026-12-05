@@ -1,18 +1,16 @@
 import { modelOf } from '@ts-graphviz/common';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import * as core from '@ts-graphviz/core';
+import { describe, expect, test } from 'vitest';
+import * as legacy from './legacy.js';
+import * as main from './ts-graphviz.js';
 
-// Which kits are those of `ts-graphviz/legacy` is state of the module, so
-// each test loads the modules anew: none sees the calls of another.
-beforeEach(() => {
-  vi.resetModules();
-});
-
-async function load() {
-  const main = await import('./ts-graphviz.js');
-  const legacy = await import('./legacy.js');
-  const core = await import('@ts-graphviz/core');
-  return { main, legacy, core };
-}
+// The tests share one load of the modules: each asserts what ts-graphviz
+// gives in absolute terms, so a call that changed the default kit fails the
+// test that made it and every one after it. The modules are not loaded anew
+// per test (`vi.resetModules()`): code that runs while a module loads would
+// then run inside a test, and StrykerJS would test the mutants of every
+// module these import against this file alone instead of leaving them out
+// as static mutants (stryker.config.mjs, `ignoreStatic`).
 
 const source = 'digraph { a [color=red]; b; a [shape=box] }';
 
@@ -36,7 +34,7 @@ const v3 = `digraph {
   "b";
 }`;
 
-type Main = Awaited<ReturnType<typeof load>>['main'];
+type Main = typeof main;
 
 /** What `ts-graphviz` gives for a node declared again, read and built. */
 function ofMain(main: Main) {
@@ -61,8 +59,7 @@ describe('the default classes given to ts-graphviz/legacy', () => {
     'fromDot with dsl',
     'fromDotAll',
     'withModelKit',
-  ] as const)('%s leaves ts-graphviz as it was', async (call) => {
-    const { main, legacy } = await load();
+  ] as const)('%s leaves ts-graphviz as it was', (call) => {
     const { Digraph, Graph, Subgraph } = main;
     const models = { Digraph, Graph, Subgraph };
     const before = ofMain(main);
@@ -92,8 +89,7 @@ describe('the default classes given to ts-graphviz/legacy', () => {
     expect(G.getNodes()).toHaveLength(2);
   });
 
-  test('that call still reads and builds as 3.x did', async () => {
-    const { main, legacy } = await load();
+  test('that call still reads and builds as 3.x did', () => {
     const { Digraph, Graph, Subgraph } = main;
     const models = { Digraph, Graph, Subgraph };
 
@@ -123,8 +119,7 @@ describe('the default classes given to ts-graphviz/legacy', () => {
 });
 
 describe('the other kits', () => {
-  test('classes extending the legacy ones are a kit of ts-graphviz/legacy', async () => {
-    const { main, legacy, core } = await load();
+  test('classes extending the legacy ones are a kit of ts-graphviz/legacy', () => {
     class MyDigraph extends core.LegacyDigraph {}
     const models = { Digraph: MyDigraph };
 
@@ -146,8 +141,7 @@ describe('the other kits', () => {
     ]);
   });
 
-  test('legacyModels given to ts-graphviz replace the first node', async () => {
-    const { main, legacy, core } = await load();
+  test('legacyModels given to ts-graphviz replace the first node', () => {
     legacy.fromDot('digraph {}');
     const G = main.fromDot(source, {
       convert: { models: core.legacyModels },
