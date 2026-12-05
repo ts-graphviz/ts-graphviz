@@ -228,14 +228,16 @@ export interface CommentASTProperties extends ASTCommonProperties {
    *   line of a block comment) are not part of it;
    * - whitespace at the start and the end of the text is removed;
    * - the indentation that all lines after the first share is removed;
-   * - a CRLF line break becomes `"\n"` (a lone `"\r"` is not a line break,
-   *   as in Graphviz, and stays as written).
+   * - a line break becomes `"\n"`, together with any `"\r"` right before it
+   *   (so a CRLF is `"\n"`); a lone `"\r"` elsewhere is not a line break,
+   *   as in Graphviz, and stays as written.
    *
-   * So a comment written by `stringify` reads back as the same text, except
-   * for whitespace at its start or end, indentation that every line after
-   * the first has, and a `"\r\n"`, which reads back as `"\n"`. In a block
-   * comment, `stringify` also writes `*\/` as `*`, a zero-width space
-   * (U+200B) and `/`, so that it does not end the comment;
+   * So a comment statement read by `parse` prints back with `stringify` as
+   * the same text. A comment built by hand reads back the same except for
+   * whitespace at its start or end, indentation that every line after the
+   * first has, and a `"\r"` before a `"\n"`, which reads back as part of
+   * it. In a block comment, `stringify` also writes `*\/` as `*`, a
+   * zero-width space (U+200B) and `/`, so that it does not end the comment;
    * the space stays in the text read back. For example, `"a\n b"` reads back
    * as `"a\nb"`.
    */

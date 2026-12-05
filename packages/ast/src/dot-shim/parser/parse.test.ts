@@ -538,6 +538,35 @@ describe('parse', () => {
       const ast = parse('// a\r\n// b\r\ngraph {}');
       expect(ast.children[0]).toMatchObject({ kind: 'Slash', value: 'a\nb' });
     });
+
+    test.each([
+      ['// a\r\r\n// b\ngraph {}', 'a\nb'],
+      ['// a\r\r\r\n// b\ngraph {}', 'a\nb'],
+      ['/* a\r\r\nb */\ngraph {}', 'a\nb'],
+      ['/* a\r\r\r\nb\r c */\ngraph {}', 'a\nb\r c'],
+    ])('a "\\r" before a line break is part of it: %j', (source, value) => {
+      expect(parse(source).children[0]).toMatchObject({ value });
+    });
+
+    test('reads a long run of "\\r" in a comment in linear time', {
+      tags: ['timing'],
+    }, () => {
+      // Seconds with a quadratic line-break pattern; milliseconds now.
+      const run = '\r'.repeat(100_000);
+      for (const source of [
+        `//${run}x\n// y\ngraph {}`,
+        `/*${run}x\n y */\ngraph {}`,
+      ]) {
+        const start = performance.now();
+        parse(source);
+        expect(performance.now() - start).toBeLessThan(1000);
+      }
+    });
+
+    test('a "*" after a lone "\\r" in a block comment is text', () => {
+      const ast = parse('/* a\r**b */\ngraph {}');
+      expect(ast.children[0]).toMatchObject({ kind: 'Block', value: 'a\r**b' });
+    });
   });
 
   describe('NUL characters (found by fuzzing)', { tags: ['SM-1'] }, () => {

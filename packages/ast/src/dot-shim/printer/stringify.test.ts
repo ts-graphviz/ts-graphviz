@@ -809,6 +809,15 @@ describe('stringify', () => {
       '# a\rb\ngraph {}',
       '/* a\rb */\ngraph {}',
       'graph {\n  // a\r b\n  x\n}',
+      // A CR before a line break is part of the line break.
+      '// a\r\r\n// b\ngraph {}',
+      '# a\r\r\n# b\ngraph {}',
+      '// a\r\r\r\n// b\ngraph {}',
+      '/* a\r\r\nb */\ngraph {}',
+      'graph { x // a\r\r\n// b\n }',
+      // A `*` after a lone CR is text, not a line's leading `*`.
+      '/* a\r**b */\ngraph {}',
+      'graph { x /* a\r**b */ }',
     ])('a parsed comment with a lone CR prints back the same: %j', (dot) => {
       const withoutLocation = (value: unknown) =>
         JSON.stringify(value, (key, v) => (key === 'location' ? undefined : v));
