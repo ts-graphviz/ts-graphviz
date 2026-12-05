@@ -10,6 +10,9 @@ description: 理解 ts-graphviz 的基础知识以构建和操作图表。
 节点是图表的基本单元，代表实体或对象。
 
 ```typescript
+import { digraph } from 'ts-graphviz';
+
+const g = digraph('G');
 g.node('Node1', { label: 'My Node', color: 'red' });
 ```
 
@@ -33,6 +36,9 @@ g.node('Node1', { label: 'My Node', color: 'red' });
 边代表节点之间的关系或连接。
 
 ```typescript
+import { digraph } from 'ts-graphviz';
+
+const g = digraph('G');
 g.edge(['Node1', 'Node2'], { label: 'Edge Label', color: 'blue' });
 ```
 
@@ -56,6 +62,9 @@ g.edge(['Node1', 'Node2'], { label: 'Edge Label', color: 'blue' });
 子图允许您对节点和边进行分组，通常用于创建集群或控制布局。
 
 ```typescript
+import { digraph } from 'ts-graphviz';
+
+const g = digraph('G');
 g.subgraph('ClusterA', { label: 'Cluster A' }, (cluster) => {
   cluster.node('A1');
   cluster.node('A2');

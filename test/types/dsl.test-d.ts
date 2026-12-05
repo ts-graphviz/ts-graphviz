@@ -1,6 +1,8 @@
 import {
   type AnyDotObjectModel,
   type Attribute,
+  AttributeAssignment,
+  type AttributeAssignmentDSL,
   type AttributeListDSL,
   type AttributeListModel,
   createModelKit,
@@ -264,6 +266,31 @@ describe('the statements', () => {
     s.subgraph((sub) => expectTypeOf(sub).toEqualTypeOf<DSL<SubgraphModel>>());
   });
 
+  it('type a graph’s attribute names by its keys, to write', () => {
+    g.bgcolor = 'red';
+    s.label = 'S';
+    // @ts-expect-error not an attribute of a root graph
+    g.shape = 'box';
+    // @ts-expect-error a string
+    s.label = 1;
+    // The DSL of an assignment in a graph's statements.
+    const assignment = dsl(
+      new AttributeAssignment<'bgcolor', Attribute<'bgcolor'>>(
+        'bgcolor',
+        'red',
+      ),
+    );
+    expectTypeOf(assignment).toEqualTypeOf<
+      AttributeAssignmentDSL<
+        AttributeAssignment<'bgcolor', Attribute<'bgcolor'>>
+      >
+    >();
+    expectTypeOf(assignment.key).toEqualTypeOf<'bgcolor'>();
+    expectTypeOf(assignment.$$type).toEqualTypeOf<'AttributeAssignment'>();
+    // @ts-expect-error read-only on the DSL: modelOf(x).value
+    assignment.value = 'blue';
+  });
+
   it('take the cluster attributes for a cluster only', () => {
     g.subgraph('cluster_a', { color: 'red' });
     g.subgraph({ cluster: true, color: 'red' });
@@ -272,6 +299,27 @@ describe('the statements', () => {
     g.subgraph('a', { color: 'red' });
     // @ts-expect-error color is a cluster attribute
     g.subgraph({ color: 'red' });
+  });
+
+  it('take no placeholder for a place (null and undefined run, untyped)', () => {
+    // A trailing undefined leaves out the callback, as any optional one.
+    g.node('a', undefined);
+    g.edge(['a', 'b'], undefined);
+    g.subgraph(undefined);
+    // @ts-expect-error a placeholder for the attributes
+    g.node('a', undefined, () => {});
+    // @ts-expect-error a placeholder for the attributes
+    g.node('a', null, () => {});
+    // @ts-expect-error a placeholder for the callback
+    g.node('a', null);
+    // @ts-expect-error a placeholder for the attributes
+    g.edge(['a', 'b'], null);
+    // @ts-expect-error a placeholder for the id
+    g.subgraph(undefined, { rank: 'same' });
+    // @ts-expect-error a placeholder for the id
+    g.subgraph(null, { rank: 'same' });
+    // @ts-expect-error a placeholder for the attributes
+    g.subgraph('s', null, () => {});
   });
 
   it('take the attributes of each kind', () => {
@@ -312,10 +360,11 @@ describe('custom classes', () => {
       Edge: MyEdge,
       Subgraph: MySubgraph,
     });
+    // As withModelKit infers it (a const type parameter).
     type M = ResolvedModelTypes<{
-      Node: typeof MyNode;
-      Edge: typeof MyEdge;
-      Subgraph: typeof MySubgraph;
+      readonly Node: typeof MyNode;
+      readonly Edge: typeof MyEdge;
+      readonly Subgraph: typeof MySubgraph;
     }>;
     myDigraph((G) => {
       expectTypeOf(G.node('a')).toEqualTypeOf<DSL<MyNode>>();

@@ -33,6 +33,7 @@
     "doc": "typedoc",
     "lint": "biome check --write ./**",
     "test": "vitest --tags-filter=!process",
+    "bench": "vitest bench --run --coverage.enabled=false --reporter=verbose",
     "test:sandbox": "node scripts/test-sandbox.ts",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit --strict --skipLibCheck",
     "typecheck:strict": "node node_modules/@typescript/native/bin/tsc --project tsconfig.packages.json --noEmit --skipLibCheck false",

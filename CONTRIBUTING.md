@@ -38,6 +38,7 @@ The project uses a modern TypeScript build pipeline managed by Vite:
 | `pnpm test` | Run the tests across the monorepo, except those tagged `process` (see [Tests that start processes](#tests-that-start-processes)). |
 | `pnpm test:sandbox` | Run the tests tagged `process` in a container (Docker or Podman). |
 | `pnpm test:e2e` | Run the end-to-end tests of the `e2e/` workspace. |
+| `pnpm bench` | Run the benchmarks (`test/bench/*.bench.ts`), which time the models' methods against the size of a graph. Run it before and after a change and compare. |
 | `pnpm lint` | Run linting checks on the codebase. |
 | `pnpm typecheck` | Type-check the repository with `tsc --noEmit --strict`. |
 | `pnpm api:check` | Fail if the API reports (`api-reports/*.api.md`) differ from the built declarations (run `pnpm build` first). |

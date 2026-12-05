@@ -15,7 +15,9 @@ import type * as tsg from 'ts-graphviz';
 import {
   attribute as _,
   type Attribute,
+  attr,
   type DSL,
+  defineSchema,
   digraph,
   dsl,
   type EdgeModel,
@@ -66,9 +68,7 @@ strict.graph((g) => {
   g[_.label] = 'strict';
 });
 
-// attributes by name, the model's members with $
-const rankdir = g.rankdir;
-assertType<Equal<typeof rankdir, Attribute<'rankdir'> | undefined>>();
+// attributes by name, the model's members with $; on a graph, written only
 g.rankdir = 'TB';
 // @ts-expect-error not an attribute of graphs
 g.shape = 'box';
@@ -76,6 +76,8 @@ g.shape = 'box';
 g.rankdir = 'XX';
 g.node('a').shape = 'box';
 modelOf(g).setAttribute('rankdir', 'TB');
+const rankdir = modelOf(g).getAttribute('rankdir');
+assertType<Equal<typeof rankdir, Attribute<'rankdir'> | undefined>>();
 modelOf(g.node('a')).id satisfies string;
 g.node('a').port('p');
 const model: RootGraphModel = modelOf(g);
@@ -181,6 +183,13 @@ schemaGraph.addNode(modelOf(g.node('c')));
 describeNode(schemaNode);
 const printAny = <S extends Schema>(graph: RootGraphModel<S>) => toDot(graph);
 printAny(schemaGraph);
+// an entry without a type argument, also where only TypeScript 5.0 took the
+// type the schema expects for it
+// @ts-expect-error no type argument
+defineSchema({ node: { 'data-id': attr() } });
+// @ts-expect-error no type argument
+defineSchema({ node: { label: attr.extend() } });
+defineSchema({ node: { 'data-id': attr<number>() } });
 
 // ts-graphviz/legacy: the same names and types, with legacyModels
 // (export by export: two module namespaces are never Equal as a whole)

@@ -2,6 +2,7 @@ import { fromModel } from '@ts-graphviz/ast';
 import {
   type AnyModelTypes,
   type Attribute,
+  type AttributeAssignmentModel,
   type AttributeKey,
   type AttributeListKind,
   type AttributeListModel,
@@ -150,7 +151,11 @@ describe('without a schema', () => {
       >();
       expectTypeOf(g.statements).toEqualTypeOf<
         ReadonlyArray<
-          NodeModel | EdgeModel | SubgraphModel | AttributeListModel
+          | NodeModel
+          | EdgeModel
+          | SubgraphModel
+          | AttributeListModel
+          | AttributeAssignmentModel
         >
       >();
       g.addAttributeList('Node', { label: 'x', rank: 'same' });
@@ -222,7 +227,9 @@ describe('without a schema', () => {
     // The classes are generic, so `new (directed ? Digraph : Graph)()` is
     // not constructable; as constructors of a context they are.
     const Class: RootGraphConstructor = directed ? Digraph : Graph;
-    expectTypeOf(new Class('G', true)).toEqualTypeOf<RootGraphModel>();
+    expectTypeOf(
+      new Class('G', undefined, { strict: true }),
+    ).toEqualTypeOf<RootGraphModel>();
   });
 });
 
@@ -248,6 +255,18 @@ describe('a schema', () => {
         SubgraphModel<MySchema>[]
       >();
     });
+  });
+
+  it('takes the options of a root graph after the attributes of the schema', () => {
+    kit.createDigraph('G', { hoge: 'x' }, { strict: true });
+    kit.createGraph({ hoge: 'x' }, { strict: true });
+    new Digraph<MySchema>('G', { hoge: 'x', rankdir: 'LR' }, { strict: true });
+    // @ts-expect-error not an attribute of the schema's graphs
+    kit.createDigraph('G', { 'data-id': 1 }, { strict: true });
+    // @ts-expect-error attributes are not options, also those of the schema
+    kit.createDigraph('G', undefined, { hoge: 'x' });
+    // @ts-expect-error strict is not an attribute: pass it in the options
+    new Digraph<MySchema>('G', { strict: true });
   });
 
   it('adds node attributes to nodes only', () => {
@@ -376,10 +395,20 @@ describe('a schema', () => {
       expectTypeOf(g.getAttribute('hoge')).toEqualTypeOf<string | undefined>();
       // @ts-expect-error a string
       g.setAttribute('hoge', 1);
+      const assignment = g.addAttributeAssignment('hoge', 'x');
+      expectTypeOf(assignment.value).toEqualTypeOf<string>();
+      // @ts-expect-error a string
+      g.addAttributeAssignment('hoge', 1);
+      // @ts-expect-error not a graph attribute
+      g.addAttributeAssignment('data-id', 1);
+      g.removeAttributeAssignment(assignment);
       const list = g.addAttributeList('Node', { 'data-id': 1 });
       expectTypeOf(list.getAttribute('data-id')).toEqualTypeOf<
         number | undefined
       >();
+      // A list of the schema is one the graph takes out.
+      g.removeAttributeList(list);
+      g.removeAttributeList(g.addAttributeList('Graph', {}));
     });
   });
 
@@ -524,7 +553,8 @@ describe('a schema', () => {
       g.addNode(plain);
       // @ts-expect-error a node of another schema may hold a string label
       g.addNode(otherKit.createNode('a'));
-      // Its edges have the same attribute types as ours.
+      // @ts-expect-error nor an edge of another schema, even one whose
+      // edge attributes are the same
       g.addEdge(otherKit.createEdge(['a', 'b']));
       // @ts-expect-error nor a subgraph of another schema
       g.addSubgraph(otherKit.createSubgraph('s'));

@@ -85,22 +85,24 @@ jobs:
         id: changesets
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          publish: pnpm exec changeset publish
-          version: pnpm exec changeset version
-          createGithubReleases: true
+          publish-script: pnpm exec changeset publish
+          version-script: pnpm exec changeset version
+          create-github-releases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Switch back to main branch
-        run: git checkout main
+        # The action leaves the version changes uncommitted on the release branch
+        # (it commits them through the GitHub API), so discard them here.
+        run: git checkout --force main
       - name: Check current branch
         id: branch_check
         run: echo "current_branch=$(git branch --show-current)" >> $GITHUB_OUTPUT
       - name: Publish npm package with @next tag
         # `changeset version` fails when there are no unreleased changesets (Changesets v3)
-        if: ${{ steps.changesets.outputs.published != 'true' && steps.changesets.outputs.hasChangesets == 'true' && steps.branch_check.outputs.current_branch == 'main' && github.actor != 'dependabot[bot]'}}
+        if: ${{ steps.changesets.outputs.published != 'true' && steps.changesets.outputs.has-changesets == 'true' && steps.branch_check.outputs.current_branch == 'main' && github.actor != 'dependabot[bot]'}}
         run: |
           pnpm exec changeset version --snapshot next
-          pnpm exec changeset publish --no-git-tag --snapshot --tag next
+          pnpm exec changeset publish --no-git-tag --tag next
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     outputs:

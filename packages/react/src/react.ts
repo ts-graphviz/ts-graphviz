@@ -1,6 +1,7 @@
 // Re-export type guards and types from common for convenience
 export {
   type FilterableModel,
+  isAttributeAssignmentModel,
   isAttributeListModel,
   isEdgeModel,
   isNodeModel,
@@ -13,6 +14,7 @@ export * from './components/Graph.js';
 export * from './components/GraphPortal.js';
 export * from './components/Node.js';
 export * from './components/Subgraph.js';
+export * from './createComponents.js';
 export type { TopLevelModel } from './createRoot.js';
 export * from './createRoot.js';
 export * from './fromElement.js';

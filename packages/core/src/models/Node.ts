@@ -4,6 +4,7 @@ import type {
   CommentOptions,
   EmptySchema,
   ForwardRefNode,
+  HasSchema,
   NodeAttributeKey,
   NodeAttributesObject,
   NodeModel,
@@ -15,13 +16,25 @@ import { AttributesBase } from '../attributes/AttributesBase.js';
 import { AttributesView } from '../attributes/AttributesView.js';
 import { CommentList, STATEMENT_POSITIONS } from './comment-list.js';
 
+// The schema of the models, for the types only (`HasSchema`): an interface
+// merged with the class adds the member with nothing at run time.
+export interface Node<S extends Schema = EmptySchema> extends HasSchema<S> {}
+
 /**
  * DOT object class representing a node.
  *
  * @typeParam S - The schema of the models, which types the attributes;
  * none by default.
  * @group Models
+ * @example
+ * ```ts
+ * import { Node } from '@ts-graphviz/core';
+ *
+ * const node = new Node('a', { shape: 'record', label: '<p1> Start' });
+ * const withPort = node.port({ port: 'p1', compass: 'n' });
+ * ```
  */
+// biome-ignore lint/suspicious/noUnsafeDeclarationMerging: the interface above has a type-only member
 export class Node<S extends Schema = EmptySchema>
   extends AttributesBase<NodeAttributeKey, SchemaAttributeTypes<S, 'node'>>
   implements NodeModel<S>
@@ -99,6 +112,6 @@ export class Node<S extends Schema = EmptySchema>
     if (typeof port === 'string') {
       return { id: this.id, port };
     }
-    return { id: this.id, ...port };
+    return { ...port, id: this.id };
   }
 }

@@ -7,6 +7,7 @@ import {
   type EdgeModel,
   type EdgeTargetTuple,
   type EmptySchema,
+  type HasSchema,
   isNodeRefLike,
   modelOf,
   type ReadonlyEdgeTargetTuple,
@@ -18,13 +19,26 @@ import { AttributesBase } from '../attributes/AttributesBase.js';
 import { AttributesView } from '../attributes/AttributesView.js';
 import { CommentList, STATEMENT_POSITIONS } from './comment-list.js';
 
+// The schema of the models, for the types only (`HasSchema`): an interface
+// merged with the class adds the member with nothing at run time.
+export interface Edge<S extends Schema = EmptySchema> extends HasSchema<S> {}
+
 /**
- * DOT object class representing a edge.
+ * DOT object class representing an edge between two or more nodes.
  *
  * @typeParam S - The schema of the models, which types the attributes;
  * none by default.
  * @group Models
+ * @example
+ * ```ts
+ * import { Node, Edge } from '@ts-graphviz/core';
+ *
+ * const a = new Node('a');
+ * const b = new Node('b');
+ * const edge = new Edge([a, b], { label: 'connects', color: 'blue' });
+ * ```
  */
+// biome-ignore lint/suspicious/noUnsafeDeclarationMerging: the interface above has a type-only member
 export class Edge<S extends Schema = EmptySchema>
   extends AttributesBase<EdgeAttributeKey, SchemaAttributeTypes<S, 'edge'>>
   implements EdgeModel<S>
