@@ -1,7 +1,10 @@
-import type {
-  AttributeKey,
-  DotValue,
-  ReadonlyAttributes,
+import {
+  type AttributeKey,
+  checkAttributeValue,
+  type DotValue,
+  isEscString,
+  isHTMLLike,
+  type ReadonlyAttributes,
 } from '@ts-graphviz/common';
 import type { CreateElement } from '../../../../builder/types.js';
 import type { AttributeASTNode } from '../../../../types.js';
@@ -15,16 +18,34 @@ import { literalFromKey, literalFromValue } from '../../../literal.js';
  * an HTML string; numbers and booleans are written unquoted. The key is
  * written bare when it is a DOT identifier and quoted otherwise.
  *
+ * The value is checked as a model checks it when it is set, since a model
+ * built by hand or a class that overrides `setAttribute` can skip that.
+ *
  * @param createElement - The createElement function to use.
  * @param key - The attribute key.
  * @param value - The attribute value associated with {@link key}.
  * @returns An {@link AttributeASTNode} representing the attribute.
+ * @throws A `RangeError` with code `TSG_ERR_INVALID_ATTRIBUTE_VALUE` for a
+ * line break in the value of a link, id or target attribute.
  */
 export function convertAttribute(
   createElement: CreateElement,
   key: string,
   value: DotValue,
 ): AttributeASTNode {
+  // A value of another type (an array or object from untyped JavaScript or
+  // parsed JSON) is written as its text. It is converted once, so the text
+  // that is checked is the text that is written.
+  const written: DotValue =
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint' ||
+    isEscString(value) ||
+    isHTMLLike(value)
+      ? value
+      : String(value);
+  checkAttributeValue(key, written);
   return createElement(
     'Attribute',
     {
@@ -35,7 +56,7 @@ export function convertAttribute(
         literalFromKey(key) as { value: AttributeKey; kind: 'bare' | 'quoted' },
         [],
       ),
-      value: createElement('Literal', literalFromValue(value), []),
+      value: createElement('Literal', literalFromValue(written), []),
     },
     [],
   );

@@ -47,6 +47,16 @@ const nodeRef = (
       'TSG_ERR_INVALID_EDGE_TARGETS',
     );
   }
+  // `_` ("any side") is the compass point Graphviz takes when there is none,
+  // and is read back as none. It is written only after a port named like a
+  // compass point, which would otherwise read back as the compass point
+  // (`b:n`).
+  const writtenCompass =
+    compass && compass !== '_'
+      ? compass
+      : port && isCompass(port)
+        ? '_'
+        : undefined;
   // Ports are ids and are escaped like one; a compass point is a keyword.
   return createElement(
     'NodeRef',
@@ -55,8 +65,12 @@ const nodeRef = (
       port: port
         ? createElement('Literal', { value: idToRaw(port), kind: 'quoted' }, [])
         : undefined,
-      compass: compass
-        ? createElement('Literal', { value: compass, kind: 'quoted' }, [])
+      compass: writtenCompass
+        ? createElement(
+            'Literal',
+            { value: writtenCompass, kind: 'quoted' },
+            [],
+          )
         : undefined,
     },
     [],

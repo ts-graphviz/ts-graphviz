@@ -111,7 +111,7 @@ describe('Edge Component', () => {
         "digraph {
           "A";
           "B";
-          "A":"e" -> "B":"w";
+          "A":"e":"_" -> "B":"w":"_";
         }"
       `);
     });

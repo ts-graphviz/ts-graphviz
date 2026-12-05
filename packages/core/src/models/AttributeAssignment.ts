@@ -2,6 +2,7 @@ import {
   type AttributeAssignmentModel,
   type CommentModel,
   type CommentOptions,
+  checkAttributeValue,
   type DotValue,
   withCode,
 } from '@ts-graphviz/common';
@@ -67,6 +68,7 @@ export class AttributeAssignment<
 
   public set value(value: V) {
     checkValue(value);
+    checkAttributeValue(this.key, value);
     this.#value = value;
   }
 
@@ -74,7 +76,9 @@ export class AttributeAssignment<
    * @param key - The attribute's name.
    * @param value - The attribute's value.
    * @throws A `TypeError` with code `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT`
-   * for a key that is not a string, or a `null` or `undefined` value.
+   * for a key that is not a string, or a `null` or `undefined` value; a
+   * `RangeError` with code `TSG_ERR_INVALID_ATTRIBUTE_VALUE` for a line break
+   * in a link or id attribute (`URL`, `id`, …).
    */
   constructor(
     public readonly key: K,
@@ -88,6 +92,7 @@ export class AttributeAssignment<
       );
     }
     checkValue(value);
+    checkAttributeValue(key, value);
     this.#value = value as V;
   }
 }

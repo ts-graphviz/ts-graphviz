@@ -20,12 +20,16 @@ describe('ports and compass points', { tags: ['SM-2'] }, () => {
     );
   });
 
-  it('ignores a compass point that is not a keyword, as Graphviz does', () => {
-    const g = fromDot('digraph { a:p:"" -> b:q:nx; c:p:ne -> d; }');
+  it('reads an empty compass point as none, as `dot -Tcanon` writes it', () => {
+    const g = fromDot('digraph { a:p:"" -> b; c:p:ne -> d; }');
     const [first, second] = g.getEdges();
-    expect(first.targets[0]).toMatchObject({ id: 'a', port: 'p' });
-    expect(first.targets[0]).not.toHaveProperty('compass', expect.anything());
-    expect(first.targets[1]).toMatchObject({ id: 'b', port: 'q' });
+    expect(first.targets[0]).toStrictEqual({ id: 'a', port: 'p' });
     expect(second.targets[0]).toMatchObject({ port: 'p', compass: 'ne' });
+  });
+
+  it('rejects a compass point that is not a keyword when reading DOT', () => {
+    expect(() => fromDot('digraph { a -> b:q:nx }')).toThrow(
+      expect.objectContaining({ code: 'TSG_ERR_INVALID_EDGE_TARGETS' }),
+    );
   });
 });

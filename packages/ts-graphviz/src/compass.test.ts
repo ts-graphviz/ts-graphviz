@@ -17,7 +17,29 @@ describe('compass points', { tags: ['SM-2'] }, () => {
       ]),
     );
     const [edge] = fromDot(toDot(g)).getEdges();
-    expect(edge.targets[0]).toMatchObject({ id: 'a', port: 'p', compass });
+    // `_` ("any side") is what Graphviz takes when there is none.
+    expect(edge.targets[0]).toStrictEqual(
+      compass === '_'
+        ? { id: 'a', port: 'p' }
+        : { id: 'a', port: 'p', compass },
+    );
+  });
+
+  it.each(COMPASS)(
+    'writes a port named %s with the compass point `_`, so it reads back as that port',
+    (port) => {
+      const g = new Digraph();
+      g.addEdge(defaultModelKit.createEdge([{ id: 'a', port }, 'b']));
+      const dot = toDot(g);
+      expect(dot).toContain(`"a":"${port}":"_" -> "b"`);
+      const [edge] = fromDot(dot).getEdges();
+      expect(edge.targets[0]).toStrictEqual({ id: 'a', port });
+    },
+  );
+
+  it('reads the compass point `_` as no compass point, as Graphviz takes it', () => {
+    const [edge] = fromDot('digraph { a:p:_ -> b:_ }').getEdges();
+    expect(edge.targets).toStrictEqual([{ id: 'a', port: 'p' }, { id: 'b' }]);
   });
 
   it.each([
@@ -26,18 +48,27 @@ describe('compass points', { tags: ['SM-2'] }, () => {
     ['an upper-case point', 'N'],
     ['a value that is not a string', ['n']],
     ['a value that has no text', Object.create(null)],
-  ])('rejects %s', (_, compass) => {
-    const g = new Digraph();
-    g.addEdge(defaultModelKit.createEdge([{ id: 'a', compass } as never, 'b']));
+  ])('rejects %s when the edge is created', (_, compass) => {
     let error: unknown;
     try {
-      toDot(g);
+      defaultModelKit.createEdge([{ id: 'a', compass } as never, 'b']);
     } catch (e) {
       error = e;
     }
     expect(error).toBeInstanceOf(TypeError);
     expect(isTsGraphvizError(error)).toBe(true);
     expect(error).toMatchObject({ code: 'TSG_ERR_INVALID_EDGE_TARGETS' });
+  });
+
+  it('rejects a compass point that is not one of the ten when reading DOT', () => {
+    // Graphviz warns and ignores it, which would leave a model that DOT
+    // cannot write back as it was read.
+    expect(() => fromDot('digraph { a -> b:n:0 }')).toThrow(
+      expect.objectContaining({
+        name: 'TypeError',
+        code: 'TSG_ERR_INVALID_EDGE_TARGETS',
+      }),
+    );
   });
 
   it('leaves out an empty compass point', () => {

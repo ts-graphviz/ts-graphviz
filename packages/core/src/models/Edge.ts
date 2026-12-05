@@ -8,6 +8,8 @@ import {
   type EdgeTargetTuple,
   type EmptySchema,
   type HasSchema,
+  isCompass,
+  isNodeModel,
   isNodeRefLike,
   modelOf,
   type ReadonlyEdgeTargetTuple,
@@ -18,6 +20,29 @@ import {
 import { AttributesBase } from '../attributes/AttributesBase.js';
 import { AttributesView } from '../attributes/AttributesView.js';
 import { CommentList, STATEMENT_POSITIONS } from './comment-list.js';
+
+/**
+ * A compass point must be one of the ten DOT has (an empty one is none).
+ * Graphviz only warns about any other and ignores it, so an edge that keeps
+ * one could not be written back as it was read.
+ */
+function checkCompass(target: unknown): void {
+  if (isNodeModel(target) || target === null || typeof target !== 'object') {
+    return;
+  }
+  // Only a field the target owns, as the DOT writer reads it.
+  if (!Object.hasOwn(target, 'compass')) return;
+  const compass: unknown = (target as { compass?: unknown }).compass;
+  if (compass === undefined || compass === '') return;
+  if (typeof compass !== 'string' || !isCompass(compass)) {
+    throw withCode(
+      new TypeError(
+        `A compass point must be one of n, ne, e, se, s, sw, w, nw, c and _: ${typeof compass === 'string' ? JSON.stringify(compass.slice(0, 64)) : `a value of type ${typeof compass}`}`,
+      ),
+      'TSG_ERR_INVALID_EDGE_TARGETS',
+    );
+  }
+}
 
 // The schema of the models, for the types only (`HasSchema`): an interface
 // merged with the class adds the member with nothing at run time.
@@ -127,6 +152,7 @@ export class Edge<S extends Schema = EmptySchema>
         'TSG_ERR_INVALID_EDGE_TARGETS',
       );
     }
+    for (const target of ts.flat()) checkCompass(target);
     this.targets = ts;
     // Once the targets are checked and set, for an overridden `setAttribute`.
     if (attributes !== undefined) this.setAttributes(attributes);

@@ -155,7 +155,7 @@ export function applyStatements(
       }
       case 'Attribute': {
         const key = idFromLiteral(stmt.key) as AttributeKey;
-        const value = valueFromLiteral(stmt.value) as AttributeValue;
+        const value = valueFromLiteral(stmt.value, key) as AttributeValue;
         // A statement where it is written, as Graphviz reads it (`graph
         // [key=value]` there). The legacy conversion makes every one an own
         // attribute, as 3.x did, and so does a graph that keeps its

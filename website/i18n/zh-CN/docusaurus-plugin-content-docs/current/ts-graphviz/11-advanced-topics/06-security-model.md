@@ -65,7 +65,7 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 - **边端点的简写是唯一会解析字符串的地方。** `g.edge(['a:p:n', 'b'])` 按 `:` 把字符串拆分为 id、端口和方位（与 DOT 相同）。多于三个部分的字符串，或第三部分不是方位点的字符串，会以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，而不是丢失其中一部分。本身包含 `:` 的 id 必须以 `{ id: 'a:b' }` 的形式给出；这样它就和其他 id 一样是字面文本。
 - **共享结构和循环结构有上限。** 用代码构建的 AST 可以在多个位置保存同一个节点对象，这样的节点在每个位置都会被转换或打印。`toModel` 和 `stringify` 限制它们再次到达这类节点的次数（`maxSharedNodes`，默认 100 000；超过时抛出代码为 `TSG_ERR_SHARED_NODE_COUNT_EXCEEDED` 的 `RangeError`），`fromModel` 限制它创建的 AST 节点数量（`maxASTNodes`，100 000；代码为 `TSG_ERR_AST_NODE_COUNT_EXCEEDED` 的 `RangeError`）。包含自身的 AST 或模型会以 `TypeError`（代码 `TSG_ERR_CYCLIC_STRUCTURE`）拒绝，或者在 `toModel` 先到达共享节点限制时由该限制拒绝，而不是无休止地递归。解析得到的 AST 不共享任何节点。这些限制可以用 `0` 禁用；对用不受信任的数据构建的结构不要这样做。
 - **打印不递归。** `stringify` 用循环和自己的栈打印任意深度的 AST，所需时间与输出的大小成线性关系。很深的 AST 无法使它耗尽调用栈。缩进使输出按深度乘以大小增长。
-- **方位点是关键字，并会被检查。** 方位点按原样写出，因此 `toDot` / `fromModel` 只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`），并以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝其他任何值，以对象形式给出的边端点也是如此。
+- **方位点是关键字，并会被检查。** 方位点按原样写出，因此只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`），空的方位点与 Graphviz 中一样表示没有方位点；其他任何值在创建边时以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，以对象形式给出的边端点和 `fromDot` 读到的也是如此，`toDot` / `fromModel` 还会再检查一次。
 - **键无法夹带语法。** 是 DOT 关键字或不是普通标识符的属性键会加引号；来自已解析输入的 `__proto__` 键会落在原型为 null 的记录上，不会改变对象的原型。
 
 **不作承诺**
@@ -78,8 +78,9 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 
 有两种值有意绕过字面文本规则，因为它们的内容*本身就是* DOT 语法：
 
-- `escString(text)` 让 Graphviz 转义序列（`\N`、`\G`、`\l` 等）保持其含义。写出时，文本只被清理到无法提前结束字符串的程度：`"` 被转义，原始换行变成 `\n`/`\r`，会转义结束引号的一串反斜杠会被补全，NUL 被拒绝。其他内容都按原样写出。
+- `escString(text)` 让 Graphviz 转义序列（`\N`、`\G`、`\l` 等）保持其含义。写出时，文本只被清理到无法提前结束字符串的程度：`"` 被转义，原始换行变成 `\n`/`\r`，会转义结束引号的一串反斜杠会被补全，NUL 被拒绝。其他内容都按原样写出。读取 DOT 时，`label`、`xlabel` 或提示（`tooltip`、`edgetooltip`、`headtooltip`、`labeltooltip`、`tailtooltip`）的 escString 中的原始换行符（LF）读作 `\n`，Graphviz 赋予二者相同的含义，因此该值写出后再读回仍然相同。原始回车符（CR）按原样读取，并写成 `\r`；Graphviz 遇到原始 CR 不换行，遇到 `\r` 则换行，因此读回时它是 `\r`。
 - `htmlLike(markup)` 原样写出类似 HTML 的标签 `<…>`。
+- 链接、id 或 target 属性（`URL`、`href`、`target`、它们的 `edge`、`head`、`label`、`tail` 形式，以及 `id`）的任何类型的值都不能包含换行。Graphviz 把其中的 `\n` 读作两个字符而不是换行，因此把换行改写为 `\n` 会改变值；在 `URL` 和 `href` 中，按原样写出的换行还会开始图像映射（`-Timap`）的一条新指令。设置这样的值、由 DOT 读到它，或用 `toDot` / `fromModel` 写出它（手工构建的模型或覆盖 `setAttribute` 的类）时，会抛出 `RangeError`（代码 `TSG_ERR_INVALID_ATTRIBUTE_VALUE`）；适配器的 `attributes` 选项也会拒绝它（见下文）。
 
 **保证**
 
@@ -115,7 +116,7 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 **不作承诺，以及应用程序必须做的事**
 
 - `dotCommand`、`library` 和 `schema` 是配置：切勿从最终用户的输入得出它们。`dotCommand` 和 `library` 只检查其类型，`schema` 按 `defineSchema` 的检查方式检查。
-- 其他选项无论由谁编写，都会在运行时检查（`TypeError` / `RangeError`，代码 `TSG_ERR_INVALID_OPTION`），因此请求可以在它们的有效值中选择。该检查使值有效，而不是使选择安全：`sanitize`（以及将其关闭）是应用程序的策略，绝不是请求的策略。`format` 和 `layout` 必须是文档中列出的名称之一，或该调用的 `schema` 在 `types.format` / `types.layout` 中给出的名称，数值选项必须是其范围内的数字，标志必须是布尔值。`attributes`（`-G` / `-N` / `-E` 参数）必须把属性名映射到字符串、有限数字或布尔值；在 `sanitize` 开启时，它的键和值也会按与 DOT 源码相同的规则检查，并像 Graphviz 那样在第一个 `=` 处拆分。
+- 其他选项无论由谁编写，都会在运行时检查（`TypeError` / `RangeError`，代码 `TSG_ERR_INVALID_OPTION`），因此请求可以在它们的有效值中选择。该检查使值有效，而不是使选择安全：`sanitize`（以及将其关闭）是应用程序的策略，绝不是请求的策略。`format` 和 `layout` 必须是文档中列出的名称之一，或该调用的 `schema` 在 `types.format` / `types.layout` 中给出的名称，数值选项必须是其范围内的数字，标志必须是布尔值。`attributes`（`-G` / `-N` / `-E` 参数）必须把属性名映射到字符串、有限数字或布尔值，且链接、id 或 target 属性的值不能包含换行（SM-3）；在 `sanitize` 开启时，它的键和值也会按与 DOT 源码相同的规则检查，并像 Graphviz 那样在第一个 `=` 处拆分。
 - **Graphviz 会读取 DOT 中指名的本地文件，并可能把它们复制到输出中**，还会把 URL 写入 SVG（详见 SM-7）。使用 `sanitize: false` 时，ts-graphviz 会原样传递 DOT：只对应用程序自己写出的 DOT 这样做。对于不受信任的 DOT，还要以非特权用户在隔离的文件系统中运行 Graphviz，并设置 `signal` 和 `maxOutputSize`。
 - 没有 `signal` 时，布局时间没有上限：DOT 选择布局引擎（`layout` 属性）及其开销。
 

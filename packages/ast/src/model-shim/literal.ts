@@ -5,6 +5,8 @@ import {
   htmlLike,
   isEscString,
   isHTMLLike,
+  isLineBreakingAttribute,
+  isLinkAttribute,
   withCode,
 } from '@ts-graphviz/common';
 import type { LiteralASTNode } from '../types.js';
@@ -69,6 +71,25 @@ export function unescapeLiteral(raw: string): string {
 /** Whether the raw text contains a backslash sequence other than `\\` `\"` `\n` `\r`. */
 function hasGraphvizEscape(raw: string): boolean {
   return /\\(?![\\"rn])/.test(raw.replace(/\\[\\"rn]/g, ''));
+}
+
+/** Whether the raw text contains a backslash sequence other than `\\` `\"`. */
+function hasEscapeBesidesQuoting(raw: string): boolean {
+  return /\\(?![\\"])/.test(raw.replace(/\\[\\"]/g, ''));
+}
+
+/**
+ * The raw text with each line feed written as `\n`, the same line break to
+ * Graphviz in a label or tooltip. (A backslash run before a line feed in
+ * parsed text is even: an odd one is a line continuation, which the parser
+ * removes.) The lookbehind starts a match at the first backslash of a run
+ * only, so a long run is scanned once.
+ */
+function escapeLineFeeds(raw: string): string {
+  return raw.replace(
+    /(?<!\\)(\\*)\n/g,
+    (_, run: string) => `${run}${run.length % 2 === 1 ? '\\' : ''}\\n`,
+  );
 }
 
 /**
@@ -184,14 +205,29 @@ const DOT_NUMERAL = /^-?(\.\d+|\d+(\.\d*)?)$/;
  */
 export function valueFromLiteral(
   literal: Pick<LiteralASTNode, 'value' | 'kind'>,
+  key?: string,
 ): string | number | boolean | EscStringValue | HTMLLikeValue {
   switch (literal.kind) {
     case 'html':
       return htmlLike(literal.value);
     case 'quoted':
-      return hasGraphvizEscape(literal.value)
-        ? escString(literal.value)
-        : unescapeLiteral(literal.value);
+      // In a link or id, Graphviz keeps `\n` and `\r` as two characters.
+      if (key !== undefined && isLinkAttribute(key)) {
+        return hasEscapeBesidesQuoting(literal.value)
+          ? escString(literal.value)
+          : unescapeLiteral(literal.value);
+      }
+      if (!hasGraphvizEscape(literal.value)) {
+        return unescapeLiteral(literal.value);
+      }
+      // `toDot` writes a line feed in an escString as `\n`; where that is
+      // the same line break to Graphviz, it is read as `\n` in the first
+      // place, so the model reads back the same.
+      return escString(
+        key !== undefined && isLineBreakingAttribute(key)
+          ? escapeLineFeeds(literal.value)
+          : literal.value,
+      );
     case 'bare':
       if (literal.value === 'true') return true;
       if (literal.value === 'false') return false;

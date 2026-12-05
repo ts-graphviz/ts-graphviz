@@ -118,7 +118,9 @@ try {
 | `ArrowType.build()` に、Graphviz にない形、0 個または 5 個以上の形、あるいは他の形の後の最後に `none` を渡した | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | 端点が 2 つ未満のエッジ、または不正な端点 | `TypeError`（以前はただの `Error`） | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | `:` で区切った部分が 3 つを超える、または 3 つ目がコンパスポイントではない文字列のエッジ端点（`'a:b:c:d'`、`'a:p:north'`。3.x は余分な部分を捨てていました） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| コンパスポイントが十個のどれでもなく、空でもないエッジ端点（`{ id: 'a', compass: 'x' }`、`fromDot` で読んだ `a -> b:n:0`）、エッジを作るとき。空のコンパスポイントは Graphviz と同じくコンパスポイントなしを意味します | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | `:` を含むポート | `TypeError` | `TSG_ERR_INVALID_PORT` |
+| リンク、id、ターゲットの属性（`URL`、`href`、`target`、それらの `edge`/`head`/`label`/`tail` の形式、`id`）の改行、設定したとき、`fromDot` で読んだとき、`toDot` / `fromModel` で書き出したとき（アダプターの `attributes` オプションでは `RangeError`、`TSG_ERR_INVALID_OPTION`） | `RangeError` | `TSG_ERR_INVALID_ATTRIBUTE_VALUE` |
 | `Graph`、`Node`、`Edge` 以外の属性リストの種類 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | キーが文字列でない、または値が `null` / `undefined` のグラフ属性の代入 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
 | サブグラフへのエッジが `maxEdgeTargets` を超える数のノードに届く | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |
