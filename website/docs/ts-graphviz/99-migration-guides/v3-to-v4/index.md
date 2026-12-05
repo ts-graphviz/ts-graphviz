@@ -118,6 +118,7 @@ try {
 | `ArrowType.build()` given a shape Graphviz does not have, no shapes or more than four, or `none` last after another | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | edge with fewer than two targets or a malformed target | `TypeError` (was a bare `Error`) | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | string edge target with more than three `:`-separated parts, or a third part that is not a compass point (`'a:b:c:d'`, `'a:p:north'`; 3.x dropped the extra part) | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| edge target whose compass point is not one of the ten (`{ id: 'a', compass: 'x' }`, or `a -> b:n:0` read by `fromDot`), when the edge is created | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | port containing `:` | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | attribute list kind other than `Graph`, `Node`, `Edge` | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | graph attribute assignment with a key that is not a string, or a `null` / `undefined` value | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |

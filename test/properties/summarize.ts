@@ -79,6 +79,8 @@ const sorted = (values: ReadonlyArray<[string, unknown]>) =>
  * A node reference as a plain object; a group as an array of them. A group
  * of one node is that node: the same edge to Graphviz, and `toDot` writes a
  * one-node group with a port as the node itself (a comma list needs two).
+ * The compass point `_` ("any side") is no compass point: it is the one
+ * Graphviz takes when there is none, and DOT reads it back as none.
  */
 type TargetSummary =
   | { id: string; port?: string; compass?: string }
@@ -101,7 +103,9 @@ function summarizeTarget(target: EdgeModel['targets'][number]): TargetSummary {
   return {
     id: target.id,
     ...(target.port !== undefined ? { port: target.port } : {}),
-    ...(target.compass !== undefined ? { compass: target.compass } : {}),
+    ...(target.compass !== undefined && target.compass !== '_'
+      ? { compass: target.compass }
+      : {}),
   };
 }
 

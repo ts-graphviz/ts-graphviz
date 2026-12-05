@@ -38,10 +38,7 @@ describe('node reference fields', { tags: ['SM-8'] }, () => {
       withInherited('compass', literal('n'), () => toModel(ast)),
     );
     const [edge] = model.graphs[0].getEdges();
-    expect(edge.targets).toStrictEqual([
-      { id: 'a', port: undefined, compass: undefined },
-      { id: 'b', port: undefined, compass: undefined },
-    ]);
+    expect(edge.targets).toStrictEqual([{ id: 'a' }, { id: 'b' }]);
   });
 
   it('fromModel writes only the port and compass point an edge target owns', () => {

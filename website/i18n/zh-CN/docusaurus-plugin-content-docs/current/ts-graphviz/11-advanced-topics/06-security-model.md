@@ -65,7 +65,7 @@ ts-graphviz 在 Graphviz 图的三种表示之间转换：DOT 文本、AST 和�
 - **边端点的简写是唯一会解析字符串的地方。** `g.edge(['a:p:n', 'b'])` 按 `:` 把字符串拆分为 id、端口和方位（与 DOT 相同）。多于三个部分的字符串，或第三部分不是方位点的字符串，会以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，而不是丢失其中一部分。本身包含 `:` 的 id 必须以 `{ id: 'a:b' }` 的形式给出；这样它就和其他 id 一样是字面文本。
 - **共享结构和循环结构有上限。** 用代码构建的 AST 可以在多个位置保存同一个节点对象，这样的节点在每个位置都会被转换或打印。`toModel` 和 `stringify` 限制它们再次到达这类节点的次数（`maxSharedNodes`，默认 100 000；超过时抛出代码为 `TSG_ERR_SHARED_NODE_COUNT_EXCEEDED` 的 `RangeError`），`fromModel` 限制它创建的 AST 节点数量（`maxASTNodes`，100 000；代码为 `TSG_ERR_AST_NODE_COUNT_EXCEEDED` 的 `RangeError`）。包含自身的 AST 或模型会以 `TypeError`（代码 `TSG_ERR_CYCLIC_STRUCTURE`）拒绝，或者在 `toModel` 先到达共享节点限制时由该限制拒绝，而不是无休止地递归。解析得到的 AST 不共享任何节点。这些限制可以用 `0` 禁用；对用不受信任的数据构建的结构不要这样做。
 - **打印不递归。** `stringify` 用循环和自己的栈打印任意深度的 AST，所需时间与输出的大小成线性关系。很深的 AST 无法使它耗尽调用栈。缩进使输出按深度乘以大小增长。
-- **方位点是关键字，并会被检查。** 方位点按原样写出，因此 `toDot` / `fromModel` 只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`），并以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝其他任何值，以对象形式给出的边端点也是如此。
+- **方位点是关键字，并会被检查。** 方位点按原样写出，因此只接受 DOT 的方位点（`n`、`ne`、`e`、`se`、`s`、`sw`、`w`、`nw`、`c`、`_`）；其他任何值在创建边时以 `TypeError`（代码 `TSG_ERR_INVALID_EDGE_TARGETS`）拒绝，以对象形式给出的边端点和 `fromDot` 读到的也是如此，`toDot` / `fromModel` 还会再检查一次。
 - **键无法夹带语法。** 是 DOT 关键字或不是普通标识符的属性键会加引号；来自已解析输入的 `__proto__` 键会落在原型为 null 的记录上，不会改变对象的原型。
 
 **不作承诺**

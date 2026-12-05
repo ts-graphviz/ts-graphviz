@@ -111,9 +111,13 @@ describe('the errors for an edge target', { tags: ['SM-5'] }, () => {
       'TSG_ERR_INVALID_EDGE_TARGETS',
     ],
   ])('quote at most a short part of the %s', (_, fields, code) => {
-    const g = new Digraph();
-    g.addEdge(new Edge([{ id: 'a', ...fields }, { id: 'b' }] as never));
-    const error = thrown(() => fromModel(g));
+    // A compass point is checked when the edge is created, a port when it
+    // is written.
+    const error = thrown(() => {
+      const g = new Digraph();
+      g.addEdge(new Edge([{ id: 'a', ...fields }, { id: 'b' }] as never));
+      fromModel(g);
+    });
     expect(error).toMatchObject({ code });
     expect((error as Error).message.length).toBeLessThan(200);
   });

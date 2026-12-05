@@ -13,33 +13,22 @@ import type {
 import { idFromLiteral } from '../../../literal.js';
 import { nodeIdsOf } from './subgraph-nodes.js';
 
-const COMPASS_POINTS: ReadonlySet<string> = new Set<Compass>([
-  'n',
-  'ne',
-  'e',
-  'se',
-  's',
-  'sw',
-  'w',
-  'nw',
-  'c',
-  '_',
-]);
-
 function toNodeRef(t: NodeRefASTNode): ForwardRefNode {
-  // A compass point that is not a keyword (e.g. `b:p:""` printed by
-  // `dot -Tcanon`) is ignored, as Graphviz ignores it.
   const port = ownField(t, 'port');
   const compassLiteral = ownField(t, 'compass');
   const compass = compassLiteral ? idFromLiteral(compassLiteral) : undefined;
-  return {
+  const ref: { id: string; port?: string; compass?: Compass } = {
     id: idFromLiteral(t.id),
-    port: port ? idFromLiteral(port) : undefined,
-    compass:
-      compass !== undefined && COMPASS_POINTS.has(compass)
-        ? (compass as Compass)
-        : undefined,
   };
+  if (port) ref.port = idFromLiteral(port);
+  // An empty compass point (`b:p:""`, as `dot -Tcanon` prints it) and `_`
+  // ("any side") are what Graphviz takes when there is none. Any other is
+  // kept for the edge to check: Graphviz only warns about one that is not
+  // a compass point.
+  if (compass !== undefined && compass !== '' && compass !== '_') {
+    ref.compass = compass as Compass;
+  }
+  return ref;
 }
 
 /**

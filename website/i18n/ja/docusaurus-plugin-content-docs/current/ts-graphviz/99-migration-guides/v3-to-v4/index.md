@@ -118,6 +118,7 @@ try {
 | `ArrowType.build()` に、Graphviz にない形、0 個または 5 個以上の形、あるいは他の形の後の最後に `none` を渡した | `RangeError` | `TSG_ERR_INVALID_ARROW` |
 | 端点が 2 つ未満のエッジ、または不正な端点 | `TypeError`（以前はただの `Error`） | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | `:` で区切った部分が 3 つを超える、または 3 つ目がコンパスポイントではない文字列のエッジ端点（`'a:b:c:d'`、`'a:p:north'`。3.x は余分な部分を捨てていました） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
+| コンパスポイントが十個のどれでもないエッジ端点（`{ id: 'a', compass: 'x' }`、`fromDot` で読んだ `a -> b:n:0`）、エッジを作るとき | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | `:` を含むポート | `TypeError` | `TSG_ERR_INVALID_PORT` |
 | `Graph`、`Node`、`Edge` 以外の属性リストの種類 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | キーが文字列でない、または値が `null` / `undefined` のグラフ属性の代入 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
