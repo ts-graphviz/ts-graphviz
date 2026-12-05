@@ -2,6 +2,8 @@ import {
   type AttributeKey,
   checkAttributeValue,
   type DotValue,
+  isEscString,
+  isHTMLLike,
   type ReadonlyAttributes,
 } from '@ts-graphviz/common';
 import type { CreateElement } from '../../../../builder/types.js';
@@ -31,7 +33,19 @@ export function convertAttribute(
   key: string,
   value: DotValue,
 ): AttributeASTNode {
-  checkAttributeValue(key, value);
+  // A value of another type (an array or object from untyped JavaScript or
+  // parsed JSON) is written as its text. It is converted once, so the text
+  // that is checked is the text that is written.
+  const written: DotValue =
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint' ||
+    isEscString(value) ||
+    isHTMLLike(value)
+      ? value
+      : String(value);
+  checkAttributeValue(key, written);
   return createElement(
     'Attribute',
     {
@@ -42,7 +56,7 @@ export function convertAttribute(
         literalFromKey(key) as { value: AttributeKey; kind: 'bare' | 'quoted' },
         [],
       ),
-      value: createElement('Literal', literalFromValue(value), []),
+      value: createElement('Literal', literalFromValue(written), []),
     },
     [],
   );

@@ -65,17 +65,20 @@ export function isLineBreakingAttribute(key: string): boolean {
  * line break in the value of a link, id or target attribute (see
  * {@link isLinkAttribute}): written as `\n` it would be two other
  * characters, and in a URL written as it is it would start a new line of an
- * image map.
+ * image map. A value that is not a string, an escString or an HTML-like
+ * value is checked as the text it is written as.
  * @hidden
  */
 export function checkAttributeValue(key: string, value: unknown): void {
   if (!LINK_ATTRIBUTES.has(key)) return;
-  const text =
+  // Any other value (an array or object from untyped JavaScript or parsed
+  // JSON) is written as its text, so that text is what is checked.
+  const text: unknown =
     typeof value === 'string'
       ? value
       : isEscString(value) || isHTMLLike(value)
         ? value.value
-        : undefined;
+        : String(value);
   if (typeof text === 'string' && /[\r\n]/.test(text)) {
     throw withCode(
       new RangeError(

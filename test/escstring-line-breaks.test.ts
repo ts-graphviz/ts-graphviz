@@ -120,6 +120,53 @@ describe('a line break in an escString', { tags: ['SM-3'] }, () => {
     },
   );
 
+  it.each(LINKS)(
+    'in %s is rejected in a value that is written as its text',
+    (key) => {
+      const rejected = expect.objectContaining({
+        name: 'RangeError',
+        code: 'TSG_ERR_INVALID_ATTRIBUTE_VALUE',
+      });
+      // Untyped JavaScript or parsed JSON can give an array or an object,
+      // which is written as its text.
+      for (const value of [['a\nb'], { toString: () => 'a\rb' }]) {
+        expect(() =>
+          defaultModelKit.createNode('a', { [key]: value } as never),
+        ).toThrow(rejected);
+        const node = {
+          $$type: 'Node' as const,
+          id: 'a',
+          attributes: { values: [[key, value]] as const },
+        };
+        expect(() => toDot(node as never)).toThrow(rejected);
+      }
+      // An array changed after it was set is checked as it is written.
+      const value = ['a'];
+      const node = defaultModelKit.createNode('a', { [key]: value } as never);
+      value.push('b\nc');
+      expect(() => toDot(node)).toThrow(rejected);
+      // The text is read once, so the text checked is the text written.
+      let reads = 0;
+      const shifting = {
+        toString: () => (reads++ === 0 ? 'a' : 'a\nb'),
+      };
+      const handMade = {
+        $$type: 'Node' as const,
+        id: 'a',
+        attributes: { values: [[key, shifting]] as const },
+      };
+      expect(toDot(handMade as never)).toContain(`${key} = "a";`);
+      // Text without a line break, and a literal backslash-n, are kept.
+      for (const [ok, text] of [
+        [['a', 'b'], '"a,b"'],
+        [{ toString: () => 'a\\nb' }, '"a\\\\nb"'],
+      ] as const) {
+        const kept = defaultModelKit.createNode('a', { [key]: ok } as never);
+        expect(toDot(kept)).toContain(`${key} = ${text}`);
+      }
+    },
+  );
+
   it('elsewhere is still written as its escape sequence', () => {
     const g = fromDot('digraph { a [comment="x\ny\\N"] }');
     const value = g.getNodes('a')[0]?.getAttribute('comment');
