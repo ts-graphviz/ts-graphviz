@@ -9,6 +9,7 @@ import type {
   NodeRefASTNode,
 } from '../../types.js';
 import { stringify } from '../printer/stringify.js';
+import { attachComments } from './attach-comments.js';
 import { parse } from './parse.js';
 
 // Comments inside statements: Graphviz reads them as whitespace;
@@ -134,8 +135,7 @@ describe('comments inside statements are printed back', {
 });
 
 describe('attachComments on nodes from a custom builder', () => {
-  it('fills a comment field that is present but undefined', async () => {
-    const { attachComments } = await import('./attach-comments.js');
+  it('fills a comment field that is present but undefined', () => {
     const at = (offset: number) => ({ offset, line: 1, column: offset + 1 });
     const node = {
       type: 'Node',
@@ -154,8 +154,7 @@ describe('attachComments on nodes from a custom builder', () => {
     expect(node.trailingComments).toMatchObject([{ value: 'c' }]);
   });
 
-  it('gives each node an array of its own, not one from its class', async () => {
-    const { attachComments } = await import('./attach-comments.js');
+  it('gives each node an array of its own, not one from its class', () => {
     const at = (offset: number) => ({ offset, line: 1, column: offset + 1 });
     const shared: unknown[] = [];
     class CustomNode {

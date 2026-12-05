@@ -1,11 +1,10 @@
+import { Digraph, Node } from '@ts-graphviz/core';
 import { describe, expect, it } from 'vitest';
 import { ASTNodeCountExceededError } from '../../builder/errors.js';
 import { fromModel } from './from-model.js';
 
 describe('fromModel', () => {
-  it('should not accumulate node count across repeated calls', async () => {
-    const { Digraph, Node } = await import('@ts-graphviz/core');
-
+  it('should not accumulate node count across repeated calls', () => {
     // Each call creates a small graph with ~10 AST nodes.
     // 200 calls * ~10 nodes = ~2000 total, but the default limit is 100,000 per call.
     // Without the fix, the singleton builder would accumulate to > 100,000 eventually.
@@ -16,8 +15,7 @@ describe('fromModel', () => {
     }
   });
 
-  it('should throw when a single conversion exceeds maxASTNodes', async () => {
-    const { Digraph, Node } = await import('@ts-graphviz/core');
+  it('should throw when a single conversion exceeds maxASTNodes', () => {
     const g = new Digraph();
     // Each node creates ~3 AST nodes (Node + Literal for id + children)
     for (let i = 0; i < 10; i++) {
@@ -30,8 +28,7 @@ describe('fromModel', () => {
     );
   });
 
-  it('should respect maxASTNodes option', async () => {
-    const { Digraph, Node } = await import('@ts-graphviz/core');
+  it('should respect maxASTNodes option', () => {
     const g = new Digraph();
     g.addNode(new Node('a'));
 
