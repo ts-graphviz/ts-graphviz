@@ -230,6 +230,8 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 
 気づくかもしれないパーサーの修正：すべてのコンパスポイントが解析されます（`ne`、`sw`、`c`、`_`、およびコンパスポイントとしての `a:n`）。引用符なしの識別子は、任意の非 ASCII 文字を含められます。引用符付き文字列の中の生の改行は、`stringify` を経ても残ります。
 
+パーサーは引用符なしの識別子の中の `$` を読まなくなりました。`a$b`、`$x`、`label=x$y` は、Graphviz にとって構文エラーであるのと同じく、`$` の位置を指す `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`）になります。3.x はこれらを ID として読み、Graphviz がそれを拒否していました。このような ID は引用符で囲んでください（`"a$b"`）。モデルの ID と値は、`toDot` がすでに引用符で囲みます。
+
 ## 9. `@ts-graphviz/adapter`
 
 - **`toBlob` は最初にソースを `sanitize` で検査します**（`@ts-graphviz/ast` のもので、このパッケージはアダプターの依存になりました）。Graphviz にファイルを読ませる DOT（`image`、`shapefile`、`imagepath`、`fontpath`、`stylesheet`、xdot の描画プログラム、フォントのパス、`<IMG>`）、相対リンク、`http`、`https`、`mailto` 以外のリンクを書かせる DOT、PostScript、イメージマップ、`plain`、JSON、XML の出力に生のテキストを入れる DOT（ただの名前ではないフォント名、未知の `style` の値、空白を含む色、制御文字、名前の中の改行）、そして `ismap` と、検査されていない出力フォーマット（たとえば `vml`、`fig`）は拒否されます。そのような DOT は `SecurityError` という名前の `DOMException`（コードは `TSG_ERR_UNSAFE_DOT`）で reject され、解析できない DOT は、`dot` からの `CommandExecutionError` の代わりに `DotSyntaxError` で reject されます。`sanitize` が有効なとき、コマンドはパーサーが書き出し直したソースを受け取ります。アプリケーションが自分の画像をレンダリングする場合や、Graphviz のエラーメッセージに頼っている場合は、`sanitize: false` を渡してください。そのときソースは解析されず、そのまま Graphviz に届き、解析できない DOT は `dot` からの `CommandExecutionError` で失敗します。パーサーの上限を引き上げるには、`sanitize: { maxASTNodes: … }` として渡してください。

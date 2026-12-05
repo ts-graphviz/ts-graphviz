@@ -1,7 +1,7 @@
 /**
- * An identifier as Graphviz reads one: letters, `_`, digits (not first) and
- * any character beyond ASCII (Graphviz reads every byte >= 0x80 as a letter).
- * `$`, which the parser accepts, is a syntax error to Graphviz.
+ * An identifier as Graphviz and the parser read one: letters, `_`, digits
+ * (not first) and any character beyond ASCII (Graphviz reads every byte
+ * >= 0x80 as a letter).
  */
 const IDENTIFIER = /^[A-Za-z_\u0080-￿][A-Za-z0-9_\u0080-￿]*$/;
 /** DOT numerals: `[-]?(.[0-9]+ | [0-9]+(.[0-9]*)?)`. */

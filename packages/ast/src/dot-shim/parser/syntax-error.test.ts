@@ -36,6 +36,29 @@ describe('DotSyntaxError', { tags: ['SM-1'] }, () => {
     });
   });
 
+  // An unquoted ID is letters, digits, `_` and characters beyond ASCII, as
+  // in the DOT language and Graphviz: `$` is a syntax error there.
+  it.each([
+    ['graph{a$}', 8],
+    ['graph{$a}', 7],
+    ['graph{a$b}', 8],
+    ['graph{a[label=x$y]}', 16],
+    ['graph{a -- b$}', 13],
+    ['graph a$ {}', 8],
+    ['graph{a:p$}', 10],
+  ])('says where a `$` in an unquoted ID is: %j', (dot, column) => {
+    const error = syntaxError(dot);
+    expect(error.code).toBe('TSG_ERR_DOT_SYNTAX');
+    expect(error.location?.start).toMatchObject({ line: 1, column });
+  });
+
+  it('reads `$` in a quoted ID', () => {
+    expect(parse('"a$"', { as: 'Node' }).id).toMatchObject({
+      value: 'a$',
+      kind: 'quoted',
+    });
+  });
+
   it('has no location for an input over maxInputSize', () => {
     const error = syntaxError('digraph { a }', { maxInputSize: 4 });
     expect(error.code).toBe('TSG_ERR_DOT_SYNTAX');

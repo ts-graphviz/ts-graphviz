@@ -230,6 +230,8 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 
 您可能会注意到的解析器修复：所有方位点都能解析（`ne`、`sw`、`c`、`_`，以及作为方位点的 `a:n`），不加引号的标识符可以包含任何非 ASCII 字符，带引号字符串中的原始换行符经过 `stringify` 后得以保留。
 
+解析器不再在不加引号的标识符中读取 `$`：`a$b`、`$x` 和 `label=x$y` 会成为位置指向 `$` 的 `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`），正如它们对 Graphviz 来说是语法错误一样。3.x 把它们读作 ID，随后被 Graphviz 拒绝。请给这样的 ID 加上引号（`"a$b"`）；模型的 ID 和值已经由 `toDot` 加上引号。
+
 ## 9. `@ts-graphviz/adapter`
 
 - **`toBlob` 首先用 `sanitize` 检查源码**（来自 `@ts-graphviz/ast`，它现在是适配器的依赖）。让 Graphviz 读取文件（`image`、`shapefile`、`imagepath`、`fontpath`、`stylesheet`、xdot 绘图程序、字体路径、`<IMG>`）、写出相对链接、`http`、`https` 或 `mailto` 以外的链接，或者把原始文本放入 PostScript、图像映射、`plain`、JSON 或 XML 输出（不是普通名称的字体名称、未知的 `style` 值、带空白的颜色、控制字符、名称中的换行）的 DOT，以及 `ismap` 和尚未检查过的输出格式（例如 `vml`、`fig`），都会被拒绝。这样的 DOT 以名为 `SecurityError` 的 `DOMException`（代码 `TSG_ERR_UNSAFE_DOT`）拒绝，无法解析的 DOT 以 `DotSyntaxError` 拒绝，而不是来自 `dot` 的 `CommandExecutionError`。`sanitize` 开启时，命令得到的是解析器重新打印的源码。如果您的应用程序渲染自己的图像，或依赖 Graphviz 的错误消息，请传入 `sanitize: false`：此时源码不经解析，原样到达 Graphviz，无法解析的 DOT 会以来自 `dot` 的 `CommandExecutionError` 失败；要提高解析器的限制，请以 `sanitize: { maxASTNodes: … }` 的形式传入。
