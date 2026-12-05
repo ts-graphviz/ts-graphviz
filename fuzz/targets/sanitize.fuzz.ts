@@ -5,10 +5,10 @@
  */
 import { parse, sanitize } from '@ts-graphviz/ast';
 import {
-  comparableTree,
   expectCodedError,
   expectEqual,
   Finding,
+  withoutLocation,
 } from './expect.js';
 
 export function fuzz(data: Buffer): void {
@@ -33,8 +33,8 @@ export function fuzz(data: Buffer): void {
     throw new Finding(`sanitize is not a fixed point:\n${checked}\n${again}`);
   }
   expectEqual(
-    comparableTree(parse(checked)),
-    comparableTree(parse(source)),
+    withoutLocation(parse(checked)),
+    withoutLocation(parse(source)),
     'parse(sanitize(s)) and parse(s)',
   );
 }

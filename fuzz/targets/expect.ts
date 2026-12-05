@@ -31,26 +31,9 @@ export function expectEqual(a: unknown, b: unknown, what: string): void {
   }
 }
 
-/**
- * An AST as a print/parse keeps it: without source locations, and with a
- * bare id that holds `$` taken as quoted. The parser reads `$` in an id but
- * Graphviz does not, so `stringify` writes such an id quoted, which both
- * read as the same string; a bare id has no `"` or `\`, so its raw text is
- * the same quoted.
- */
-export function comparableTree(value: unknown): unknown {
+/** An AST without source locations, for comparison across a print/parse. */
+export function withoutLocation(value: unknown): unknown {
   return JSON.parse(
-    JSON.stringify(value, (key, v) => {
-      if (key === 'location') return undefined;
-      if (
-        v?.type === 'Literal' &&
-        v.kind === 'bare' &&
-        typeof v.value === 'string' &&
-        v.value.includes('$')
-      ) {
-        return { ...v, kind: 'quoted' };
-      }
-      return v;
-    }),
+    JSON.stringify(value, (key, v) => (key === 'location' ? undefined : v)),
   );
 }

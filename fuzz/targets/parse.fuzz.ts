@@ -4,10 +4,10 @@
  */
 import { parse, stringify } from '@ts-graphviz/ast';
 import {
-  comparableTree,
   expectCodedError,
   expectEqual,
   Finding,
+  withoutLocation,
 } from './expect.js';
 
 export function fuzz(data: Buffer): void {
@@ -37,8 +37,8 @@ export function fuzz(data: Buffer): void {
     );
   }
   expectEqual(
-    comparableTree(reparsed),
-    comparableTree(ast),
+    withoutLocation(reparsed),
+    withoutLocation(ast),
     'parse(stringify(parse(s))) and parse(s)',
   );
 }
