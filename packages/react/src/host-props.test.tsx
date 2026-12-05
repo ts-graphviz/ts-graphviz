@@ -3,6 +3,7 @@ import { Digraph } from './components/Digraph.js';
 import { Edge } from './components/Edge.js';
 import { Node } from './components/Node.js';
 import { Subgraph } from './components/Subgraph.js';
+import { htmlLikeFromElement } from './htmlLikeFromElement.js';
 import { elementToDot } from './test-utils/render.js';
 
 /** Runs `fn` with `Object.prototype[key]` set to `value`. */
@@ -56,7 +57,6 @@ describe('htmlLikeFromElement reads only the props an element has', {
     ['children', 'extra'],
     ['border', 'extra'],
   ])('ignores an inherited %s', async (key, value) => {
-    const { htmlLikeFromElement } = await import('./htmlLikeFromElement.js');
     const label = (
       <dot:table>
         <dot:tr>
