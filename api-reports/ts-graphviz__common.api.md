@@ -745,7 +745,7 @@ export type Double = number;
 
 export type DoubleList = Double | `${Double}:${Double}` | `${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}` | `${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}:${Double}`;
 
-export declare const ERROR_CODES: readonly ["TSG_ERR_DOT_SYNTAX", "TSG_ERR_PARSE_FAILED", "TSG_ERR_AST_NODE_COUNT_EXCEEDED", "TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED", "TSG_ERR_CYCLIC_STRUCTURE", "TSG_ERR_SHARED_NODE_COUNT_EXCEEDED", "TSG_ERR_NUL_CHARACTER", "TSG_ERR_INVALID_HTML_LIKE", "TSG_ERR_INVALID_ARROW", "TSG_ERR_INVALID_EDGE_TARGETS", "TSG_ERR_INVALID_PORT", "TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND", "TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT", "TSG_ERR_INVALID_COMMENT", "TSG_ERR_NO_PLUGIN", "TSG_ERR_UNCONVERTIBLE_AST", "TSG_ERR_NO_GRAPH", "TSG_ERR_MULTIPLE_GRAPHS", "TSG_ERR_NOT_A_MODEL", "TSG_ERR_NOT_A_MODEL_KIT", "TSG_ERR_INVALID_ARGUMENTS", "TSG_ERR_UNWRITABLE_PROPERTY", "TSG_ERR_WRITE_ONLY_PROPERTY", "TSG_ERR_UNSUPPORTED_ENVIRONMENT", "TSG_ERR_COMMAND_FAILED", "TSG_ERR_OUTPUT_LIMIT_EXCEEDED", "TSG_ERR_UNSAFE_DOT", "TSG_ERR_INVALID_OPTION", "TSG_ERR_NO_CURRENT_GRAPH", "TSG_ERR_ROOT_UNMOUNTED", "TSG_ERR_INVALID_SCHEMA"];
+export declare const ERROR_CODES: readonly ["TSG_ERR_DOT_SYNTAX", "TSG_ERR_PARSE_FAILED", "TSG_ERR_AST_NODE_COUNT_EXCEEDED", "TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED", "TSG_ERR_CYCLIC_STRUCTURE", "TSG_ERR_SHARED_NODE_COUNT_EXCEEDED", "TSG_ERR_NUL_CHARACTER", "TSG_ERR_INVALID_HTML_LIKE", "TSG_ERR_INVALID_ARROW", "TSG_ERR_INVALID_EDGE_TARGETS", "TSG_ERR_INVALID_PORT", "TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND", "TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT", "TSG_ERR_INVALID_ATTRIBUTE_VALUE", "TSG_ERR_INVALID_COMMENT", "TSG_ERR_NO_PLUGIN", "TSG_ERR_UNCONVERTIBLE_AST", "TSG_ERR_NO_GRAPH", "TSG_ERR_MULTIPLE_GRAPHS", "TSG_ERR_NOT_A_MODEL", "TSG_ERR_NOT_A_MODEL_KIT", "TSG_ERR_INVALID_ARGUMENTS", "TSG_ERR_UNWRITABLE_PROPERTY", "TSG_ERR_WRITE_ONLY_PROPERTY", "TSG_ERR_UNSUPPORTED_ENVIRONMENT", "TSG_ERR_COMMAND_FAILED", "TSG_ERR_OUTPUT_LIMIT_EXCEEDED", "TSG_ERR_UNSAFE_DOT", "TSG_ERR_INVALID_OPTION", "TSG_ERR_NO_CURRENT_GRAPH", "TSG_ERR_ROOT_UNMOUNTED", "TSG_ERR_INVALID_SCHEMA"];
 
 export type EdgeAttributeKey = "arrowhead" | "arrowsize" | "arrowtail" | "class" | "color" | "colorscheme" | "comment" | "constraint" | "decorate" | "dir" | "edgehref" | "edgetarget" | "edgetooltip" | "edgeURL" | "fillcolor" | "fontcolor" | "fontname" | "fontsize" | "head_lp" | "headclip" | "headhref" | "headlabel" | "headport" | "headtarget" | "headtooltip" | "headURL" | "href" | "id" | "label" | "labelangle" | "labeldistance" | "labelfloat" | "labelfontcolor" | "labelfontname" | "labelfontsize" | "labelhref" | "labeltarget" | "labeltooltip" | "labelURL" | "layer" | "len" | "lhead" | "lp" | "ltail" | "minlen" | "nojustify" | "penwidth" | "pos" | "radius" | "samehead" | "sametail" | "showboxes" | "style" | "tail_lp" | "tailclip" | "tailhref" | "taillabel" | "tailport" | "tailtarget" | "tailtooltip" | "tailURL" | "target" | "tooltip" | "URL" | "weight" | "xlabel" | "xlp";
 
@@ -1343,6 +1343,8 @@ export declare const attr: {
   override<T extends DotValue = never>(...typeArgumentRequired: TypeArgumentRequired<T>): SchemaEntry<Uninferred<T>, "override">;
 };
 
+export declare function checkAttributeValue(key: string, value: unknown): void;
+
 export declare function defineSchema<const S extends Schema>(schema: S & SchemaErrors<S>): S;
 
 export declare function escString(value: string): EscStringValue;
@@ -1368,6 +1370,10 @@ export declare function isEscString(value: unknown): value is EscStringValue;
 export declare function isForwardRefNode(object: unknown): object is ForwardRefNode;
 
 export declare function isHTMLLike(value: unknown): value is HTMLLikeValue;
+
+export declare function isLineBreakingAttribute(key: string): boolean;
+
+export declare function isLinkAttribute(key: string): boolean;
 
 export declare function isNodeModel<T>(object: T): object is NarrowedModel<T, "Node">;
 

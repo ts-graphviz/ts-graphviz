@@ -50,6 +50,8 @@ export const ERROR_CODES = [
   'TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND',
   /** A graph attribute assignment was given a key that is not a string, or a `null` or `undefined` value (`TypeError`). */
   'TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT',
+  /** A link, id or target attribute (`URL`, `href`, `target` and their `edge`/`head`/`label`/`tail` forms, `id`) was given a value with a line break, which Graphviz does not read as `\n` there (`RangeError`). */
+  'TSG_ERR_INVALID_ATTRIBUTE_VALUE',
   /** `addComment` was given a text that is not a string, or a position or kind the object does not take (`TypeError`). */
   'TSG_ERR_INVALID_COMMENT',
   /** No converter or printer plugin handles a node or model (`Error`). */

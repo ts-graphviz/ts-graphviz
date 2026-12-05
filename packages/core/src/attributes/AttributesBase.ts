@@ -9,6 +9,7 @@ import type {
   SchemaAttribute,
   SchemaAttributeKey,
 } from '@ts-graphviz/common';
+import { checkAttributeValue } from '@ts-graphviz/common';
 
 /**
  * Base class for DOT objects with attributes: graphs, subgraphs, nodes,
@@ -64,6 +65,7 @@ export abstract class AttributesBase<
   ): void;
   public setAttribute(name: string, value: unknown): void {
     if (value !== null && value !== undefined) {
+      checkAttributeValue(name, value);
       this.writeAttribute(name, value);
     }
   }

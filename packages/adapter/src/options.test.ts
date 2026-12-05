@@ -180,6 +180,18 @@ describe('ownAdapterOptions checks the options at run time', {
     }
   });
 
+  it('rejects a line break in a link, id or target attribute', () => {
+    for (const key of ['URL', 'href', 'headURL', 'id', 'target']) {
+      for (const list of ['graph', 'node', 'edge']) {
+        rejects({ attributes: { [list]: { [key]: 'a\nb' } } }, 'RangeError');
+        rejects({ attributes: { [list]: { [key]: 'a\rb' } } }, 'RangeError');
+      }
+    }
+    expect(() =>
+      ownAdapterOptions({ attributes: { node: { label: 'a\nb' } } }),
+    ).not.toThrow();
+  });
+
   it('rejects sanitize values and limits of the wrong type', () => {
     for (const sanitize of ['false', 0, null, ['strict']]) {
       rejects({ sanitize }, 'TypeError');

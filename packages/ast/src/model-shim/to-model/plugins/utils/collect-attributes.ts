@@ -20,11 +20,11 @@ import { idFromLiteral, valueFromLiteral } from '../../../literal.js';
 export function collectAttributes<K extends AttributeKey>(
   attrs: AttributeASTNode[],
 ): AttributesEntities<K> {
-  return attrs.map(
-    (attr) =>
-      [idFromLiteral(attr.key), valueFromLiteral(attr.value)] as unknown as [
-        K,
-        AttributesEntities<K>[number][1],
-      ],
-  );
+  return attrs.map((attr) => {
+    const key = idFromLiteral(attr.key);
+    return [key, valueFromLiteral(attr.value, key)] as unknown as [
+      K,
+      AttributesEntities<K>[number][1],
+    ];
+  });
 }

@@ -1,5 +1,6 @@
 import {
   defineSchema,
+  isLinkAttribute,
   ownOptions,
   type Schema,
   type SchemaErrors,
@@ -211,7 +212,9 @@ const SIZE_LIMITS = ['maxInputSize', 'maxASTNodes'] as const;
  * - `format` and `layout` must be exactly one of the documented names (see
  *   `isFormat` / `isLayout`); a `:renderer` suffix is not accepted.
  * - `attributes` must hold records of attribute names (non-empty, without
- *   `=` or NUL) to strings, finite numbers or booleans.
+ *   `=` or NUL) to strings, finite numbers or booleans; the value of a link,
+ *   id or target attribute (`URL`, `href`, `target`, their edge/head/label/
+ *   tail forms, `id`) must not contain a line break.
  * - The numeric options must be numbers in their range, the flags booleans.
  * - `sanitize` must be a boolean or an options object; its parser limits
  *   must be non-negative numbers (depth limits finite) and `policy` one of
@@ -288,6 +291,15 @@ function checkOptions(own: AnyOptions): void {
         const name = `attributes.${list}`;
         checkAttributeKey(key, name);
         checkAttributeValue(value, `${name}[${show(key)}]`);
+        if (
+          typeof value === 'string' &&
+          isLinkAttribute(key) &&
+          /[\r\n]/.test(value)
+        ) {
+          throw invalidValue(
+            `${name}[${show(key)}] must not contain a line break: Graphviz reads \\n in it as two characters, not a line break, and in a URL a line break would start a new line of an image map.`,
+          );
+        }
       }
     }
   }

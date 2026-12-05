@@ -120,6 +120,7 @@ try {
 | 以 `:` 分隔的部分多于三个，或第三部分不是方位点的字符串边端点（`'a:b:c:d'`、`'a:p:north'`；3.x 会丢弃多余的部分） | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | 方位点不是十个之一的边端点（`{ id: 'a', compass: 'x' }`，或 `fromDot` 读到的 `a -> b:n:0`），在创建边时 | `TypeError` | `TSG_ERR_INVALID_EDGE_TARGETS` |
 | 包含 `:` 的端口 | `TypeError` | `TSG_ERR_INVALID_PORT` |
+| 链接、id 或 target 属性（`URL`、`href`、`target`、它们的 `edge`/`head`/`label`/`tail` 形式、`id`）中的换行，在设置时、由 `fromDot` 读取时或由 `toDot` / `fromModel` 写出时（在适配器的 `attributes` 选项中：`RangeError`、`TSG_ERR_INVALID_OPTION`） | `RangeError` | `TSG_ERR_INVALID_ATTRIBUTE_VALUE` |
 | `Graph`、`Node`、`Edge` 以外的属性列表种类 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_LIST_KIND` |
 | 键不是字符串，或值为 `null` / `undefined` 的图属性赋值 | `TypeError` | `TSG_ERR_INVALID_ATTRIBUTE_ASSIGNMENT` |
 | 指向子图的边到达的节点多于 `maxEdgeTargets` | `RangeError` | `TSG_ERR_EDGE_TARGET_COUNT_EXCEEDED` |

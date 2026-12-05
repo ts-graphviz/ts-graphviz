@@ -1,7 +1,8 @@
-import type {
-  AttributeKey,
-  DotValue,
-  ReadonlyAttributes,
+import {
+  type AttributeKey,
+  checkAttributeValue,
+  type DotValue,
+  type ReadonlyAttributes,
 } from '@ts-graphviz/common';
 import type { CreateElement } from '../../../../builder/types.js';
 import type { AttributeASTNode } from '../../../../types.js';
@@ -15,16 +16,22 @@ import { literalFromKey, literalFromValue } from '../../../literal.js';
  * an HTML string; numbers and booleans are written unquoted. The key is
  * written bare when it is a DOT identifier and quoted otherwise.
  *
+ * The value is checked as a model checks it when it is set, since a model
+ * built by hand or a class that overrides `setAttribute` can skip that.
+ *
  * @param createElement - The createElement function to use.
  * @param key - The attribute key.
  * @param value - The attribute value associated with {@link key}.
  * @returns An {@link AttributeASTNode} representing the attribute.
+ * @throws A `RangeError` with code `TSG_ERR_INVALID_ATTRIBUTE_VALUE` for a
+ * line break in the value of a link, id or target attribute.
  */
 export function convertAttribute(
   createElement: CreateElement,
   key: string,
   value: DotValue,
 ): AttributeASTNode {
+  checkAttributeValue(key, value);
   return createElement(
     'Attribute',
     {
