@@ -10,8 +10,16 @@ import { AttributesGroup } from './AttributesGroup.js';
 import { DotObject } from './DotObject.js';
 
 /**
- * DOT object class representing a edge.
+ * DOT object class representing an edge between two or more nodes.
  * @group Models
+ * @example
+ * ```ts
+ * import { Node, Edge } from '@ts-graphviz/core';
+ *
+ * const a = new Node('a');
+ * const b = new Node('b');
+ * const edge = new Edge([a, b], { label: 'connects', color: 'blue' });
+ * ```
  */
 export class Edge extends DotObject implements EdgeModel {
   public get $$type(): 'Edge' {
