@@ -226,11 +226,10 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 - `Literal` の `quoted: boolean | 'html'` は、`kind: 'bare' | 'quoted' | 'html'`（`LiteralKind`）に置き換えられました：`quoted: false` → `kind: 'bare'`、`quoted: true` → `kind: 'quoted'`、`quoted: 'html'` → `kind: 'html'`。以前のフィールドは、文字列がどう書かれるか（引用符なしか引用符付きか。Graphviz はどちらも同じように読みます）と、それが何であるか（HTML ライクな値）を混ぜており、`if (literal.quoted)` は HTML の文字列に対しても真でした。
 - 引用符付きの `Literal` は、ソースの生のテキスト（エスケープシーケンスはそのまま）を持ち、`stringify` はそれをそのまま書き戻します。エスケープとその解除は、モデル ⇄ AST の変換で行われます。
 - `stringify` が引用符なしの `Literal`（3.x の `quoted: false`）を引用符なしで書くのは、それが 1 つの ID である場合だけです。DOT のキーワード（`edge`、`Node` など）、文字が続く数値（`1abc`）、空文字列、空白や `$` を含む値、その他 1 つの識別子や数値ではないテキストは、引用符付きで書かれます。3.x もこれらのほとんどを引用符付きにしていましたが、キーワード、文字が続く数値、`$` を含む識別子はそのまま書いていました。Graphviz はキーワードを文の始まりとして、`1abc` を 2 つの ID として、`$` を構文エラーとして読みます。
+- `parse` と `fromDot` は、引用符なしの識別子の中の `$` を読まなくなりました。`a$b`、`$x`、`label=x$y` は、Graphviz にとって構文エラーであるのと同じく、`$` の位置を指す `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`）になります。3.x はこれらを ID として読み、Graphviz がそれを拒否していました。このような ID は引用符で囲んでください（`"a$b"`）。モデルの ID と値は、`toDot` がすでに引用符で囲みます。
 - 出力の `maxNestingDepth` オプションは削除されました。`stringify` はどの深さの AST も書き出します。解析の `maxNestingDepth` オプション（既定は 100）は変更ありません。
 
 気づくかもしれないパーサーの修正：すべてのコンパスポイントが解析されます（`ne`、`sw`、`c`、`_`、およびコンパスポイントとしての `a:n`）。引用符なしの識別子は、任意の非 ASCII 文字を含められます。引用符付き文字列の中の生の改行は、`stringify` を経ても残ります。
-
-パーサーは引用符なしの識別子の中の `$` を読まなくなりました。`a$b`、`$x`、`label=x$y` は、Graphviz にとって構文エラーであるのと同じく、`$` の位置を指す `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`）になります。3.x はこれらを ID として読み、Graphviz がそれを拒否していました。このような ID は引用符で囲んでください（`"a$b"`）。モデルの ID と値は、`toDot` がすでに引用符で囲みます。
 
 ## 9. `@ts-graphviz/adapter`
 

@@ -226,11 +226,10 @@ const g = digraph((g) => { g.hoge = 'fuga'; });
 - `Literal` 的 `quoted: boolean | 'html'` 被 `kind: 'bare' | 'quoted' | 'html'`（`LiteralKind`）取代：`quoted: false` → `kind: 'bare'`，`quoted: true` → `kind: 'quoted'`，`quoted: 'html'` → `kind: 'html'`。旧字段把字符串如何书写（不加引号还是加引号，Graphviz 对两者的读法相同）与它是什么（类似 HTML 的值）混在一起，而且 `if (literal.quoted)` 对 HTML 字符串也为真。
 - 带引号的 `Literal` 保存原始的源码文本（转义序列保持原样），`stringify` 会原样写回；转义和反转义在模型 ⇄ AST 的转换中进行。
 - 只有当不加引号的 `Literal`（3.x 中的 `quoted: false`）是一个 ID 时，`stringify` 才不加引号地写出它。DOT 关键字（`edge`、`Node` 等）、后面跟着字母的数字（`1abc`）、空字符串、带空格或 `$` 的值，或者其他任何不是一个标识符或数字的文本，都会加引号写出。3.x 也给其中大多数加了引号，但把关键字、后面跟着字母的数字以及带 `$` 的标识符原样写出：Graphviz 把关键字读作语句的开头，把 `1abc` 读作两个 ID，把 `$` 读作语法错误。
+- `parse` 和 `fromDot` 不再在不加引号的标识符中读取 `$`：`a$b`、`$x` 和 `label=x$y` 会成为位置指向 `$` 的 `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`），正如它们对 Graphviz 来说是语法错误一样。3.x 把它们读作 ID，随后被 Graphviz 拒绝。请给这样的 ID 加上引号（`"a$b"`）；模型的 ID 和值已经由 `toDot` 加上引号。
 - 打印选项 `maxNestingDepth` 已移除：`stringify` 可以打印任意深度的 AST。解析选项 `maxNestingDepth`（默认 100）不变。
 
 您可能会注意到的解析器修复：所有方位点都能解析（`ne`、`sw`、`c`、`_`，以及作为方位点的 `a:n`），不加引号的标识符可以包含任何非 ASCII 字符，带引号字符串中的原始换行符经过 `stringify` 后得以保留。
-
-解析器不再在不加引号的标识符中读取 `$`：`a$b`、`$x` 和 `label=x$y` 会成为位置指向 `$` 的 `DotSyntaxError`（`TSG_ERR_DOT_SYNTAX`），正如它们对 Graphviz 来说是语法错误一样。3.x 把它们读作 ID，随后被 Graphviz 拒绝。请给这样的 ID 加上引号（`"a$b"`）；模型的 ID 和值已经由 `toDot` 加上引号。
 
 ## 9. `@ts-graphviz/adapter`
 
