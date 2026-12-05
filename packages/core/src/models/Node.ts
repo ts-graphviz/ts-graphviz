@@ -26,6 +26,13 @@ export interface Node<S extends Schema = EmptySchema> extends HasSchema<S> {}
  * @typeParam S - The schema of the models, which types the attributes;
  * none by default.
  * @group Models
+ * @example
+ * ```ts
+ * import { Node } from '@ts-graphviz/core';
+ *
+ * const node = new Node('a', { shape: 'record', label: '<p1> Start' });
+ * const withPort = node.port({ port: 'p1', compass: 'n' });
+ * ```
  */
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: the interface above has a type-only member
 export class Node<S extends Schema = EmptySchema>
