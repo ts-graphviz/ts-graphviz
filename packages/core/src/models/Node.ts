@@ -30,7 +30,7 @@ export interface Node<S extends Schema = EmptySchema> extends HasSchema<S> {}
  * ```ts
  * import { Node } from '@ts-graphviz/core';
  *
- * const node = new Node('a', { shape: 'box', label: 'Start' });
+ * const node = new Node('a', { shape: 'record', label: '<p1> Start' });
  * const withPort = node.port({ port: 'p1', compass: 'n' });
  * ```
  */
