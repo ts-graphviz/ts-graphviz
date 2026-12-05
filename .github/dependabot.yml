@@ -47,32 +47,3 @@ updates:
     schedule:
       interval: daily
 
-  - package-ecosystem: npm
-    directory: /packages/adapter
-    schedule:
-      interval: daily
-
-  - package-ecosystem: npm
-    directory: /packages/ast
-    schedule:
-      interval: daily
-
-  - package-ecosystem: npm
-    directory: /packages/common
-    schedule:
-      interval: daily
-
-  - package-ecosystem: npm
-    directory: /packages/core
-    schedule:
-      interval: daily
-
-  - package-ecosystem: npm
-    directory: /packages/ts-graphviz
-    schedule:
-      interval: daily
-
-  - package-ecosystem: npm
-    directory: /packages/react
-    schedule:
-      interval: daily
