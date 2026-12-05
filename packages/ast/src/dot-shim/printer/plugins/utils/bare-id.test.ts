@@ -58,8 +58,8 @@ describe('isBareId', () => {
     ['', false],
     ['a b', false],
     ['a\n', false],
-    // The parser reads `$` in an ID; Graphviz does not.
     ['$a', false],
+    ['a$', false],
   ])('%j is %s', (value, expected) => {
     expect(isBareId(value)).toBe(expected);
   });
@@ -104,8 +104,7 @@ describe('a bare literal', { tags: ['SM-2'] }, () => {
   it('written bare where it is not one ID would not be read as that ID', () => {
     fc.assert(
       fc.property(
-        // `$` is left out: the parser reads it in an ID, Graphviz does not.
-        idLikeText.filter((value) => !isBareId(value) && !value.includes('$')),
+        idLikeText.filter((value) => !isBareId(value)),
         (value) => {
           let id: unknown;
           try {
