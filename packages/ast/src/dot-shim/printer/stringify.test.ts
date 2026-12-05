@@ -778,7 +778,7 @@ describe('stringify', () => {
 
   describe('comment line breaks', () => {
     test.each(['Slash', 'Macro', 'Block'] as const)(
-      'a lone CR starts a new %s comment line, as the parser reads it',
+      'a lone CR stays text of the %s comment, as the parser reads it',
       (kind) => {
         const dot = stringify({
           type: 'Dot',
@@ -792,16 +792,28 @@ describe('stringify', () => {
             },
           ],
         } as never);
-        expect(dot).not.toContain('\r');
         const ast = parse(dot);
         expect(ast.children.map((c) => c.type)).toStrictEqual([
           'Comment',
           'Graph',
         ]);
+        expect(ast.children[0]).toMatchObject({ kind, value: 'first\rextra' });
         expect(
           (ast.children[1] as { children: unknown[] }).children,
         ).toStrictEqual([]);
       },
     );
+
+    test.each([
+      '// a\rb\ngraph {}',
+      '# a\rb\ngraph {}',
+      '/* a\rb */\ngraph {}',
+      'graph {\n  // a\r b\n  x\n}',
+    ])('a parsed comment with a lone CR prints back the same: %j', (dot) => {
+      const withoutLocation = (value: unknown) =>
+        JSON.stringify(value, (key, v) => (key === 'location' ? undefined : v));
+      const ast = parse(dot);
+      expect(withoutLocation(parse(stringify(ast)))).toBe(withoutLocation(ast));
+    });
   });
 });

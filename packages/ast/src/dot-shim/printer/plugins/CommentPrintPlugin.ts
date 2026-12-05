@@ -2,8 +2,9 @@ import type { CommentASTNode, CommentKind } from '../../../types.js';
 import type { PrintPlugin } from '../types.js';
 import { escapeComment } from './utils/escape-comment.js';
 
-// Every line break the parser reads, a lone CR included.
-const EOL_PATTERN = /\r\n|\r|\n/;
+// The line breaks the parser reads in a comment. Like Graphviz, it reads a
+// lone CR as text of the comment, so it is written as text.
+const EOL_PATTERN = /\r?\n/;
 
 const paddingMap: Record<CommentKind, string> = {
   Block: ' * ',
