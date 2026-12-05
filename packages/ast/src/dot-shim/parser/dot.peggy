@@ -22,6 +22,21 @@
     return str;
   }
 
+  // Comment text: a line break ("\n", with any "\r" before it) is "\n"; a
+  // lone "\r" elsewhere is text, as in Graphviz. A "\r" before a line break
+  // cannot be written back in front of one, so it is part of the break.
+  // The lookbehind starts a match only at the first "\r" of a run, so a long
+  // run without a "\n" after it is scanned once, not once per "\r".
+  function commentLines(text) {
+    return text.replace(/(?<!\r)\r+\n/g, '\n');
+  }
+
+  // Block comment text, without the `*` that starts a line. Only "\n" starts
+  // a line: a `*` after a lone "\r" is text.
+  function blockCommentText(text) {
+    return dedent(commentLines(text).replace(/(^|\n)[ \t]*\*/g, '$1'));
+  }
+
   const edgeops = [];
 
   const MAX_HTML_NESTING_DEPTH = options.maxHtmlNestingDepth ?? 100;
@@ -362,7 +377,7 @@ _block_comment
         'Comment',
         {
           kind: 'Block',
-          value: dedent(v.join('').replace(/\r\n/g, '\n').replace(/^[ \t]*\*/gm, '')),
+          value: blockCommentText(v.join('')),
         },
         [],
       );
@@ -374,7 +389,7 @@ _slash_comment
         'Comment',
         {
           kind: 'Slash',
-          value: dedent(lines.join('\n')),
+          value: dedent(commentLines(lines.join('\n'))),
         },
         [],
       );
@@ -390,7 +405,7 @@ _macro_comment
         'Comment',
         {
           kind: 'Macro',
-          value: dedent(lines.join('\n')),
+          value: dedent(commentLines(lines.join('\n'))),
         },
         [],
       );
@@ -521,7 +536,7 @@ ic "whitespace" = (_whitespace / _newline / c:_inline_comment { recordComment(c)
 
 _inline_comment
   = "/*" v:(!"*/" v:. { return v; })* "*/" {
-      return { kind: 'Block', value: dedent(v.join('').replace(/\r\n/g, '\n').replace(/^[ \t]*\*/gm, '')), location: location() };
+      return { kind: 'Block', value: blockCommentText(v.join('')), location: location() };
     }
   / "//" v:(!_line_end v:. { return v; })* {
       return { kind: 'Slash', value: v.join('').trim(), location: location() };
